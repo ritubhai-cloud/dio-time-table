@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coaching Timetable</title>
+<meta name="theme-color" content="#1d1d1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Timetable">
+<link rel="manifest" id="pwa-manifest">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231d1d1f'/%3E%3Ctext y='.9em' font-size='70' x='15'%3E📅%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+// Auto-open correct viewer tab from shared links
+(function(){
+  const params = new URLSearchParams(window.location.search);
+
+  window.addEventListener('load', ()=>{
+    setTimeout(()=>{
+      if(params.has('faculty')){
+        try{ viewerTab(2); }catch(e){}
+      }
+
+      if(params.has('batch')){
+        try{ viewerTab(1); }catch(e){}
+      }
+    }, 300);
+  });
+})();
+
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+// Auto-open correct viewer tab from shared links
+(function(){
+  const params = new URLSearchParams(window.location.search);
+
+  window.addEventListener('load', ()=>{
+    setTimeout(()=>{
+      if(params.has('faculty')){
+        try{ viewerTab(2); }catch(e){}
+      }
+
+      if(params.has('batch')){
+        try{ viewerTab(1); }catch(e){}
+      }
+    }, 300);
+  });
+})();
+
+
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f5f7;--surface:#fff;--surface2:#fafafa;--surface3:#f2f2f7;
+  --ink:#1d1d1f;--ink2:#3d3d3f;--ink3:#6e6e73;--ink4:#aeaeb2;
+  --accent:#0066cc;--accent-l:#e8f0fb;--accent-m:#b8d0f0;
+  --green:#1a7f37;--green-l:#edfaf1;--green-m:#a7e3bc;
+  --red:#c0392b;--red-l:#fef0ee;
+  --orange:#bf5900;--orange-l:#fff4e6;
+  --border:#d2d2d7;--border-l:#e5e5ea;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06);
+  --shadow:0 4px 16px rgba(0,0,0,.08);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.12);
+  --r:10px;--r-lg:16px;--r-xl:20px;
+  --font:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
+}
+html{-webkit-font-smoothing:antialiased}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px;letter-spacing:-.01em}
+
+/* ── PAGES ── */
+.page{display:none;min-height:100vh}
+.page.active{display:block}
+
+/* ── LOGIN PAGE ── */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{background:var(--surface);border:1px solid var(--border-l);border-radius:var(--r-xl);padding:36px;width:400px;max-width:100%;box-shadow:var(--shadow)}
+.login-logo{display:flex;align-items:center;gap:11px;margin-bottom:28px}
+.login-logo-mark{width:38px;height:38px;background:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+.login-logo-text{font-size:18px;font-weight:600;letter-spacing:-.03em}
+.login-logo-sub{font-size:11px;color:var(--ink3);font-family:var(--mono)}
+.login-title{font-size:22px;font-weight:600;letter-spacing:-.04em;margin-bottom:4px}
+.login-sub{font-size:13px;color:var(--ink3);margin-bottom:24px}
+
+/* ── HEADER ── */
+.site-header{background:rgba(255,255,255,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border-l);padding:0 28px;position:sticky;top:0;z-index:200;display:flex;align-items:center;justify-content:space-between;height:56px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:30px;height:30px;background:var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.logo-text{font-size:16px;font-weight:600;letter-spacing:-.03em}
+.logo-sub{font-size:10px;color:var(--ink3);font-family:var(--mono)}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.role-badge{font-size:11px;font-family:var(--mono);padding:4px 10px;border-radius:20px;font-weight:500}
+.role-admin{background:var(--ink);color:#fff}
+.role-viewer{background:var(--accent-l);color:var(--accent);border:1px solid var(--accent-m)}
+
+/* ── MAIN ── */
+.main{max-width:1160px;margin:0 auto;padding:28px 20px}
+
+/* ── TABS ── */
+.tab-nav{display:flex;gap:2px;background:var(--surface3);padding:4px;border-radius:12px;margin-bottom:24px;width:fit-content}
+.tab-btn{padding:8px 16px;border:none;background:transparent;font-family:var(--font);font-size:13px;font-weight:500;color:var(--ink3);cursor:pointer;border-radius:9px;transition:all .2s;display:flex;align-items:center;gap:6px}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.active{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm);font-weight:600}
+.panel{display:none}.panel.active{display:block}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border-l);border-radius:var(--r-xl);padding:22px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.card-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;letter-spacing:-.02em}
+.sec-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);margin-bottom:7px;margin-top:18px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+label.fl{font-size:11px;font-weight:500;color:var(--ink3);letter-spacing:.01em}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r);font-family:var(--font);font-size:13px;background:var(--surface);color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-l)}
+input::placeholder,textarea::placeholder{color:var(--ink4)}
+textarea{resize:vertical;min-height:72px}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236e6e73' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 16px;border-radius:var(--r);border:none;font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.btn-primary{background:var(--ink);color:#fff}.btn-primary:hover{background:#000;transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border)}.btn-secondary:hover{background:var(--surface3)}
+.btn-ghost{background:transparent;color:var(--ink2);border:1px solid var(--border-l)}.btn-ghost:hover{background:var(--surface3)}
+.btn-danger{background:var(--red-l);color:var(--red);border:1px solid #f8c8c0}.btn-danger:hover{background:#fdd8d4}
+.btn-warn{background:var(--orange-l);color:var(--orange);border:1px solid #f0d0a0}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:8px}
+.btn-icon{width:32px;height:32px;border-radius:var(--r);border:1.5px solid var(--border-l);background:var(--surface);cursor:pointer;color:var(--ink3);transition:all .15s;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+.btn-icon.edit{background:var(--accent-l);color:var(--accent);border-color:var(--accent-m)}.btn-icon.edit:hover{background:#d4e8ff}
+.btn-icon.del{background:var(--red-l);color:var(--red);border-color:#f0c0b8}.btn-icon.del:hover{background:#fdd8d4}
+.btn-with-label{display:flex;flex-direction:column;align-items:center;gap:3px}
+.btn-lbl{font-size:9px;font-family:var(--mono);color:var(--ink3);letter-spacing:.04em;text-transform:uppercase}
+
+/* ── DAY PILLS ── */
+.days-multi{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.day-pill{padding:5px 11px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-size:12px;font-family:var(--mono);cursor:pointer;transition:all .15s;user-select:none;font-weight:500;color:var(--ink2)}
+.day-pill:hover{border-color:var(--accent);background:var(--accent-l);color:var(--accent)}
+.day-pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ── SLOTS ── */
+.slots-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.slot-tag{background:var(--green-l);color:var(--green);font-size:11px;font-family:var(--mono);padding:4px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--green-m)}
+.slot-tag button{background:none;border:none;cursor:pointer;color:var(--green);font-size:14px;line-height:1;padding:0;opacity:.7}
+.add-slot-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px;padding:13px;background:var(--surface3);border-radius:var(--r-lg);border:1px solid var(--border-l)}
+
+/* ── LIST ITEMS ── */
+.list-item{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid var(--border-l);border-radius:var(--r-lg);margin-bottom:8px;background:var(--surface);transition:all .2s}
+.list-item:hover{box-shadow:var(--shadow);border-color:var(--border);transform:translateY(-1px)}
+.list-item-body{flex:1;min-width:0}
+.list-item-name{font-weight:600;font-size:14px;margin-bottom:2px;letter-spacing:-.01em}
+.list-item-meta{font-size:12px;color:var(--ink3);margin-bottom:6px}
+.list-item-acts{display:flex;gap:6px;flex-shrink:0;align-items:flex-start;padding-top:2px}
+.avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;font-family:var(--mono);flex-shrink:0}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;font-family:var(--mono)}
+.b-green{background:var(--green-l);color:var(--green)}
+.b-blue{background:var(--accent-l);color:var(--accent)}
+.b-orange{background:var(--orange-l);color:var(--orange)}
+
+/* ── COLOR PICKER ── */
+.color-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;max-width:400px}
+.color-dot{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s}
+.color-dot.on{border-color:var(--ink);transform:scale(1.25);box-shadow:0 0 0 3px rgba(0,0,0,.1)}
+
+/* ── SUBJECT ROW ── */
+.subject-row{display:flex;gap:7px;align-items:flex-start;padding:10px;background:var(--surface3);border-radius:var(--r);margin-bottom:6px;border:1px solid var(--border-l);flex-wrap:wrap}
+.custom-subj-wrap{background:var(--green-l);border-radius:var(--r);padding:5px 8px;border:1px solid var(--green-m)}
+
+/* ── TIMETABLE ── */
+.tt-wrap{overflow-x:auto;border-radius:var(--r-xl);border:1px solid var(--border-l);box-shadow:var(--shadow)}
+table.tt{width:100%;border-collapse:collapse;font-size:12px;background:var(--surface)}
+table.tt th{background:var(--surface3);padding:10px 14px;text-align:left;font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);border-bottom:1px solid var(--border-l);border-right:1px solid var(--border-l);white-space:nowrap;font-family:var(--mono)}
+table.tt th.day-h{text-align:center;min-width:130px}
+table.tt td{border-right:1px solid var(--border-l);border-bottom:1px solid var(--border-l);padding:6px;vertical-align:top}
+table.tt td.time-col{background:var(--surface3);font-family:var(--mono);font-size:10px;color:var(--ink3);white-space:nowrap;padding:10px 14px;font-weight:500;min-width:75px}
+.tt-cell{padding:7px 9px;border-radius:8px;margin-bottom:4px;line-height:1.45;transition:opacity .15s}
+.tt-cell .cs{font-weight:600;font-size:11px}
+.tt-cell .ct{font-size:10px;opacity:.72;font-family:var(--mono);margin-top:1px}
+.tt-cell .cb{font-size:10px;opacity:.58;margin-top:1px}
+.tt-cell.editable:hover{opacity:.75;outline:2px solid var(--accent);cursor:pointer}
+.tt-conflict{outline:2px solid var(--red);outline-offset:-2px}
+.empty-cell-drop{min-height:36px;border-radius:8px;border:1.5px dashed var(--border);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;color:var(--ink4);font-size:11px}
+.empty-cell-drop:hover{border-color:var(--accent);background:var(--accent-l);color:var(--accent)}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:14px 16px;background:var(--surface);border:1px solid var(--border-l);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.view-bar{display:flex;gap:2px;background:var(--surface3);padding:4px;border-radius:12px}
+.view-btn{padding:7px 14px;border:none;background:transparent;font-family:var(--font);font-size:12px;font-weight:500;color:var(--ink3);cursor:pointer;border-radius:9px;transition:all .15s;display:flex;align-items:center;gap:5px}
+.view-btn:hover{color:var(--ink)}
+.view-btn.active{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm);font-weight:600}
+
+/* ── SUMMARY ── */
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px}
+.sum-card{background:var(--surface);border:1px solid var(--border-l);border-radius:var(--r-lg);padding:16px;box-shadow:var(--shadow-sm)}
+.sum-name{font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sum-row{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);padding:4px 0;border-bottom:1px solid var(--border-l)}
+.sum-row:last-child{border:none}
+.sum-val{font-family:var(--mono);font-weight:500;color:var(--ink);font-size:11px}
+
+/* ── VIEW SECTION (batch/faculty view) ── */
+.view-section{margin-bottom:30px}
+.view-section-hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid var(--border-l)}
+.view-section-title{font-size:16px;font-weight:600;letter-spacing:-.02em}
+.view-section-meta{font-size:11px;color:var(--ink3);font-family:var(--mono);margin-top:2px}
+
+/* ── MODAL ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);z-index:500;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--r-xl);padding:28px;width:540px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);border:1px solid var(--border-l)}
+.modal h3{font-size:17px;font-weight:600;margin-bottom:18px;letter-spacing:-.03em}
+.modal-acts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+
+/* ── MESSAGES ── */
+.msg{padding:10px 14px;border-radius:var(--r);font-size:12px;margin-top:10px;display:flex;align-items:flex-start;gap:9px;line-height:1.5}
+.msg-ok{background:var(--green-l);color:var(--green);border:1px solid var(--green-m)}
+.msg-err{background:var(--red-l);color:var(--red);border:1px solid #f5c0b8}
+.msg-info{background:var(--accent-l);color:var(--accent);border:1px solid var(--accent-m)}
+.msg-warn{background:var(--orange-l);color:var(--orange);border:1px solid #f0c898}
+hr.div{border:none;border-top:1px solid var(--border-l);margin:14px 0}
+.empty{text-align:center;padding:40px 20px;color:var(--ink3)}
+.empty i{font-size:36px;display:block;margin-bottom:10px;opacity:.25}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:500;z-index:9999;opacity:0;transform:translateY(6px);transition:all .25s cubic-bezier(.34,1.56,.64,1);pointer-events:none;max-width:300px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#toast.show{opacity:1;transform:translateY(0)}
+.spin{animation:spin 1s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── LOADING OVERLAY ── */
+#loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.9);backdrop-filter:blur(4px);z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:14px;color:var(--ink3);font-weight:500}
+#loading-overlay.hidden{display:none}
+.loading-spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--ink);border-radius:50%;animation:spin 0.8s linear infinite}
+
+@media print{
+  .site-header,.tab-nav,.filter-bar,.no-print,.modal-bg{display:none!important}
+  .panel{display:block!important}
+  #panel-admin-0,#panel-admin-1,#panel-viewer-0,#panel-viewer-1{display:none!important}
+  .tt-wrap{box-shadow:none;border:1px solid #ccc}
+  body{background:#fff;font-size:10px}
+}
+@media(max-width:720px){.two-col,.three-col{grid-template-columns:1fr}.main{padding:16px}.site-header{padding:0 16px}}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay">
+  <div class="loading-spinner"></div>
+  <span>Loading...</span>
+</div>
+
+<!-- ═══════════════ LOGIN PAGE ═══════════════ -->
+<div class="page" id="page-login">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-logo">
+        <div class="login-logo-mark"><i class="ti ti-calendar-week"></i></div>
+        <div>
+          <div class="login-logo-text">Timetable Manager</div>
+          <div class="login-logo-sub">Coaching Institute</div>
+        </div>
+      </div>
+      <div id="login-form">
+        <div class="login-title">Admin Login</div>
+        <div class="login-sub">Sign in to manage timetable, faculty and batches</div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label class="fl">Email</label>
+          <input type="email" id="login-email" placeholder="admin@coaching.com" autocomplete="email">
+        </div>
+        <div class="form-group" style="margin-bottom:20px">
+          <label class="fl">Password</label>
+          <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">
+          <i class="ti ti-login"></i> Sign In
+        </button>
+        <div id="login-msg"></div>
+        <div style="text-align:center;margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="gotoViewer()">
+            <i class="ti ti-eye"></i> View Timetable
+          </button>
+        </div>
+        <div id="setup-section" style="display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--border-l)">
+          <div style="font-size:12px;color:var(--ink3);margin-bottom:10px;text-align:center">First time setup — import existing data</div>
+          <button class="btn btn-secondary btn-sm" style="width:100%;justify-content:center" onclick="seedDatabase()">
+            <i class="ti ti-database-import"></i> Import Pre-loaded Data (Faculty + Batches + Timetable)
+          </button>
+          <div id="seed-msg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ ADMIN PAGE ═══════════════ -->
+<div class="page" id="page-admin">
+  <header class="site-header">
+    <div class="logo">
+      <div class="logo-mark"><i class="ti ti-calendar-week"></i></div>
+      <div>
+        <div class="logo-text">Timetable Manager</div>
+        <div class="logo-sub">Admin Dashboard</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <span class="role-badge role-admin"><i class="ti ti-shield-check"></i> Admin</span>
+      <span id="admin-user-email" style="font-size:12px;color:var(--ink3)"></span>
+      <button class="btn btn-ghost btn-sm" onclick="gotoViewer()"><i class="ti ti-eye"></i> View Mode</button>
+      <button class="btn btn-secondary btn-sm" onclick="showImportBanner()"><i class="ti ti-database-import"></i> Import Data</button>
+      <button class="btn btn-secondary btn-sm" onclick="doLogout()"><i class="ti ti-logout"></i> Logout</button>
+    </div>
+  </header>
+  <main class="main">
+    <!-- IMPORT BANNER (shown when DB is empty) -->
+    <div id="import-banner" style="display:none;background:linear-gradient(135deg,#edfaf1,#e8f0fb);border:1.5px solid #a7e3bc;border-radius:var(--r-xl);padding:20px 24px;margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <div style="font-size:15px;font-weight:600;letter-spacing:-.02em;margin-bottom:4px">
+            <i class="ti ti-database-import" style="color:var(--green);margin-right:8px"></i>Database Empty — Import Karo
+          </div>
+          <div style="font-size:13px;color:var(--ink2)">15 faculty, 12 batches aur complete timetable (images se) ek click mein import karein.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="seedDatabase()" id="seed-btn">
+            <i class="ti ti-database-import"></i> Import Pre-loaded Data
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('import-banner').style.display='none'">
+            <i class="ti ti-x"></i> Dismiss
+          </button>
+        </div>
+      </div>
+      <div id="seed-msg" style="margin-top:10px"></div>
+    </div>
+
+    <nav class="tab-nav">
+      <button class="tab-btn active" onclick="adminTab(0)"><i class="ti ti-users" style="font-size:14px"></i> Faculty</button>
+      <button class="tab-btn" onclick="adminTab(1)"><i class="ti ti-school" style="font-size:14px"></i> Batches</button>
+      <button class="tab-btn" onclick="adminTab(2)"><i class="ti ti-calendar-week" style="font-size:14px"></i> Timetable</button>
+    </nav>
+
+    <!-- ADMIN TAB 0: FACULTY -->
+    <div class="panel active" id="panel-admin-0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+        <div>
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title"><i class="ti ti-user-plus"></i> <span id="fac-form-title">Add Faculty</span></div>
+              <span id="fac-edit-badge" style="display:none;background:var(--orange-l);color:var(--orange);font-size:11px;padding:3px 9px;border-radius:20px;font-family:var(--mono)">Editing</span>
+            </div>
+            <div class="two-col" style="margin-bottom:11px">
+              <div class="form-group"><label class="fl">Full Name *</label><input type="text" id="fn" placeholder="e.g. Ramesh Kumar"></div>
+              <div class="form-group"><label class="fl">Initials *</label><input type="text" id="fi" placeholder="e.g. RK" maxlength="4"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:11px"><label class="fl">Subject Expertise</label><input type="text" id="fs" placeholder="e.g. Physics, Maths"></div>
+            <div class="form-group" style="margin-bottom:14px"><label class="fl">Avatar Color</label><div class="color-row" id="fc-row"></div></div>
+            <hr class="div">
+            <div class="sec-lbl">Availability Slots</div>
+            <div class="add-slot-row">
+              <div class="form-group" style="flex:1;min-width:180px">
+                <label class="fl">Days</label>
+                <div class="days-multi" id="fsl-days"></div>
+              </div>
+              <div class="form-group"><label class="fl">From</label><input type="time" id="fsl-from" value="08:00" style="width:108px"></div>
+              <div class="form-group"><label class="fl">To</label><input type="time" id="fsl-to" value="20:00" style="width:108px"></div>
+              <button class="btn btn-secondary btn-sm" style="align-self:flex-end" onclick="addFSlot()"><i class="ti ti-plus"></i> Add</button>
+            </div>
+            <div class="slots-wrap" id="fsl-preview"></div>
+            <div style="margin-top:14px;display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="saveFaculty()"><i class="ti ti-check"></i> <span id="fac-save-lbl">Save Faculty</span></button>
+              <button class="btn btn-ghost" onclick="resetFacForm()"><i class="ti ti-x"></i> Cancel</button>
+            </div>
+            <div id="fm"></div>
+          </div>
+        </div>
+        <div>
+          <div class="sec-lbl" style="margin-top:0">Faculty List <span id="fac-count" style="color:var(--green);font-family:var(--mono)"></span></div>
+          <div id="fac-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN TAB 1: BATCHES -->
+    <div class="panel" id="panel-admin-1">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+        <div>
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title"><i class="ti ti-school"></i> <span id="bat-form-title">Add Batch</span></div>
+              <span id="bat-edit-badge" style="display:none;background:var(--orange-l);color:var(--orange);font-size:11px;padding:3px 9px;border-radius:20px;font-family:var(--mono)">Editing</span>
+            </div>
+            <div class="two-col" style="margin-bottom:11px">
+              <div class="form-group"><label class="fl">Batch Name *</label><input type="text" id="bn" placeholder="e.g. Class 11th Durrani (NEET)"></div>
+              <div class="form-group"><label class="fl">Room No.</label><input type="text" id="bc" placeholder="e.g. D-3 (301)"></div>
+            </div>
+            <div class="two-col" style="margin-bottom:11px">
+              <div class="form-group"><label class="fl">Division</label><select id="b-division"><option value="">— Division —</option><option>Durrani</option><option>Olympians</option><option>Invictus</option></select></div>
+              <div class="form-group"><label class="fl">Centre</label><select id="b-centre"><option value="">— Centre —</option><option>MP Nagar</option><option>Kohefiza</option></select></div>
+            </div>
+            <div class="three-col" style="margin-bottom:11px">
+              <div class="form-group"><label class="fl">Duration (min)</label><input type="number" id="bd" value="90" min="30" max="240"></div>
+              <div class="form-group"><label class="fl">Lectures/Week</label><input type="number" id="blpw" value="6" min="1" max="40"></div>
+              <div class="form-group"><label class="fl">Break (min)</label><input type="number" id="bbrk" value="10" min="0" max="60"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:11px">
+              <label class="fl">Preferred Days</label>
+              <div class="days-multi" id="bdays"></div>
+            </div>
+            <div class="two-col" style="margin-bottom:14px">
+              <div class="form-group"><label class="fl">Start Time</label><input type="time" id="bst" value="08:00"></div>
+              <div class="form-group"><label class="fl">End Time</label><input type="time" id="bet" value="20:00"></div>
+            </div>
+            <hr class="div">
+            <div class="sec-lbl">Subjects & Teachers</div>
+            <div id="bsubj-list"></div>
+            <button class="btn btn-ghost btn-sm" style="margin-top:7px" onclick="addSubjRow()"><i class="ti ti-plus"></i> Add Subject</button>
+            <div style="margin-top:14px;display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="saveBatch()"><i class="ti ti-check"></i> <span id="bat-save-lbl">Save Batch</span></button>
+              <button class="btn btn-ghost" onclick="resetBatchForm()"><i class="ti ti-x"></i> Cancel</button>
+            </div>
+            <div id="bm"></div>
+          </div>
+        </div>
+        <div>
+          <div class="sec-lbl" style="margin-top:0">Batch List <span id="bat-count" style="color:var(--green);font-family:var(--mono)"></span></div>
+          <div id="bat-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN TAB 2: TIMETABLE -->
+    <div class="panel" id="panel-admin-2">
+      <!-- WEEK MANAGEMENT BAR -->
+      <div style="background:var(--surface);border:1px solid var(--border-l);border-radius:var(--r-xl);padding:16px 20px;margin-bottom:14px;box-shadow:var(--shadow-sm)">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);white-space:nowrap">Week:</div>
+            <select id="admin-week-sel" onchange="onAdminWeekChange()" style="width:auto;min-width:180px;font-size:13px;font-weight:500"></select>
+            <span id="admin-week-status-badge" style="font-size:11px;padding:3px 10px;border-radius:20px;font-family:var(--mono);font-weight:500"></span>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button class="btn btn-secondary btn-sm" onclick="openNewWeekModal()"><i class="ti ti-calendar-plus"></i> New Week</button>
+            <button class="btn btn-secondary btn-sm" id="btn-toggle-live" onclick="toggleWeekStatus()"></button>
+            <button class="btn btn-secondary btn-sm" onclick="openNotifyModal(S.currentWeekId)" style="background:var(--green-l);color:var(--green);border-color:var(--green-m)"><i class="ti ti-brand-whatsapp"></i> Notify</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteWeek()"><i class="ti ti-trash"></i> Delete Week</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTER BAR -->
+      <div class="filter-bar no-print">
+        <div style="font-size:12px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap">Filter:</div>
+        <select id="tt-filter-div" onchange="applyFilter()" style="width:auto;min-width:140px"><option value="">All Divisions</option><option>Durrani</option><option>Olympians</option><option>Invictus</option></select>
+        <select id="tt-filter-cen" onchange="applyFilter()" style="width:auto;min-width:130px"><option value="">All Centres</option><option>MP Nagar</option><option>Kohefiza</option></select>
+        <button class="btn btn-ghost btn-sm" onclick="clearFilter()"><i class="ti ti-x"></i> Clear</button>
+        <span id="filter-status" style="font-size:11px;color:var(--accent);font-family:var(--mono)"></span>
+        <div style="margin-left:auto;display:flex;gap:7px">
+          <button class="btn btn-secondary btn-sm" onclick="toggleEditMode()"><i class="ti ti-pencil" id="edit-icon"></i> <span id="edit-lbl">Edit Slots</span></button>
+          <button class="btn btn-secondary btn-sm" onclick="openAddSlot()"><i class="ti ti-plus"></i> Add Slot</button>
+          <button class="btn btn-secondary btn-sm" onclick="downloadExcel()"><i class="ti ti-file-spreadsheet"></i> Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="downloadPDF()"><i class="ti ti-printer"></i> Print</button>
+        </div>
+      </div>
+      <div class="view-bar no-print" style="margin-bottom:14px">
+        <button class="view-btn active" onclick="setView('week')" id="vbtn-week"><i class="ti ti-calendar-week"></i> Week</button>
+        <button class="view-btn" onclick="setView('batch')" id="vbtn-batch"><i class="ti ti-school"></i> Batch-wise</button>
+        <button class="view-btn" onclick="setView('faculty')" id="vbtn-faculty"><i class="ti ti-user"></i> Faculty-wise</button>
+        <button class="view-btn" onclick="setView('conflicts')" id="vbtn-conflicts"><i class="ti ti-alert-triangle"></i> Conflicts <span id="conflicts-badge" style="background:var(--green);color:#fff;font-size:9px;padding:1px 6px;border-radius:10px;font-family:var(--mono);margin-left:2px">0</span></button>
+      </div>
+      <!-- CONFLICTS REPORT (shown in conflicts view) -->
+      <div id="conflicts-report" style="display:none;margin-bottom:16px"></div>
+      <div id="tt-out"></div>
+      <div id="sum-out"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════ VIEWER PAGE ═══════════════ -->
+<div class="page" id="page-viewer">
+  <header class="site-header">
+    <div class="logo">
+      <div class="logo-mark"><i class="ti ti-calendar-week"></i></div>
+      <div>
+        <div class="logo-text">Timetable</div>
+        <div class="logo-sub">Coaching Institute</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <span class="role-badge role-viewer"><i class="ti ti-eye"></i> Viewer</span>
+      <button id="pwa-install-btn" class="btn btn-secondary btn-sm" onclick="installPWA()" style="display:none"><i class="ti ti-download"></i> Install App</button>
+      <button class="btn btn-secondary btn-sm" onclick="showPage('page-login')" style="font-weight:500"><i class="ti ti-login"></i> Admin Login</button>
+    </div>
+  </header>
+  <main class="main">
+    <nav class="tab-nav">
+      <button class="tab-btn active" onclick="viewerTab(0)"><i class="ti ti-calendar-week" style="font-size:14px"></i> Weekly</button>
+      <button class="tab-btn" onclick="viewerTab(1)"><i class="ti ti-school" style="font-size:14px"></i> Batch-wise</button>
+      <button class="tab-btn" onclick="viewerTab(2)"><i class="ti ti-user" style="font-size:14px"></i> Faculty-wise</button>
+    </nav>
+    <!-- SHARED VIEW BANNER (shown when URL param present) -->
+    <div id="shared-view-bar" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-l);border:1px solid var(--accent-m);border-radius:var(--r-lg);padding:11px 16px;margin-bottom:12px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px">
+        <i class="ti ti-link" style="color:var(--accent);font-size:15px"></i>
+        <span style="font-size:13px;font-weight:500;color:var(--accent)">Shared view:</span>
+        <span class="shared-label" style="font-size:13px;color:var(--ink2)"></span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="clearSharedView()"><i class="ti ti-x"></i> Show all</button>
+    </div>
+
+    <!-- VIEWER WEEK SELECTOR (shown when 2+ live weeks exist) -->
+    <div id="viewer-week-bar" style="display:none;background:var(--surface);border:1px solid var(--border-l);border-radius:var(--r-xl);padding:14px 18px;margin-bottom:12px;box-shadow:var(--shadow-sm)">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <i class="ti ti-calendar-week" style="color:var(--green);font-size:16px"></i>
+        <div style="font-size:12px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em">Week:</div>
+        <select id="viewer-week-sel" onchange="onViewerWeekChange()" style="width:auto;min-width:200px;font-size:13px;font-weight:500"></select>
+        <span id="viewer-week-range" style="font-size:12px;color:var(--ink3);font-family:var(--mono)"></span>
+      </div>
+    </div>
+    <div class="filter-bar no-print" style="margin-bottom:16px;flex-wrap:wrap;gap:8px;align-items:center">
+      <div style="font-size:11px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap">Search:</div>
+      <select id="v-filter-div" onchange="applyFilter()" style="width:auto;min-width:130px">
+        <option value="">All Divisions</option>
+        <option>Durrani</option><option>Olympians</option><option>Invictus</option>
+      </select>
+      <select id="v-filter-cen" onchange="applyFilter()" style="width:auto;min-width:120px">
+        <option value="">All Centres</option>
+        <option>MP Nagar</option><option>Kohefiza</option>
+      </select>
+      <select id="v-filter-day" onchange="applyFilter()" style="width:auto;min-width:100px">
+        <option value="">All Days</option>
+        <option>Mon</option><option>Tue</option><option>Wed</option>
+        <option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option>
+      </select>
+      <select id="v-filter-fac" onchange="applyFilter()" style="width:auto;min-width:150px">
+        <option value="">All Faculty</option>
+      </select>
+      <select id="v-filter-batch" onchange="applyFilter()" style="width:auto;min-width:180px">
+        <option value="">All Batches</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="clearFilter()"><i class="ti ti-x"></i> Clear</button>
+      <span id="v-filter-status" style="font-size:11px;color:var(--accent);font-family:var(--mono)"></span>
+    </div>
+    <div class="panel active" id="panel-viewer-0"><div id="v-tt-out"></div></div>
+    <div class="panel" id="panel-viewer-1"><div id="v-batch-out"></div></div>
+    <div class="panel" id="panel-viewer-2"><div id="v-fac-out"></div></div>
+  </main>
+</div>
+
+<!-- EDIT FACULTY MODAL -->
+<div class="modal-bg" id="edit-fac-modal">
+  <div class="modal">
+    <h3><i class="ti ti-pencil" style="color:var(--accent);margin-right:6px"></i>Edit Faculty</h3>
+    <input type="hidden" id="ef-id">
+    <div class="two-col" style="margin-bottom:11px">
+      <div class="form-group"><label class="fl">Full Name *</label><input type="text" id="ef-name"></div>
+      <div class="form-group"><label class="fl">Initials *</label><input type="text" id="ef-init" maxlength="4"></div>
+    </div>
+    <div class="form-group" style="margin-bottom:11px"><label class="fl">Subject</label><input type="text" id="ef-subj"></div>
+    <div class="form-group" style="margin-bottom:13px"><label class="fl">Color</label><div class="color-row" id="ef-color-row"></div></div>
+    <hr class="div">
+    <div class="sec-lbl">Availability Slots</div>
+    <div class="add-slot-row">
+      <div class="form-group" style="flex:1;min-width:180px"><label class="fl">Days</label><div class="days-multi" id="ef-days"></div></div>
+      <div class="form-group"><label class="fl">From</label><input type="time" id="ef-from" value="08:00" style="width:108px"></div>
+      <div class="form-group"><label class="fl">To</label><input type="time" id="ef-to" value="20:00" style="width:108px"></div>
+      <button class="btn btn-secondary btn-sm" style="align-self:flex-end" onclick="addEFSlot()"><i class="ti ti-plus"></i> Add</button>
+    </div>
+    <div class="slots-wrap" id="ef-slots-preview"></div>
+    <div class="modal-acts">
+      <button class="btn btn-primary" onclick="saveEditFac()"><i class="ti ti-check"></i> Save</button>
+      <button class="btn btn-ghost" onclick="closeModal('edit-fac-modal')"><i class="ti ti-x"></i> Cancel</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- NEW WEEK MODAL -->
+<div class="modal-bg" id="new-week-modal">
+  <div class="modal" style="width:520px">
+    <h3><i class="ti ti-calendar-plus" style="color:var(--green);margin-right:8px"></i>Create New Week</h3>
+    <div class="two-col" style="margin-bottom:14px">
+      <div class="form-group">
+        <label class="fl">Week Start Date *</label>
+        <input type="date" id="nw-start">
+      </div>
+      <div class="form-group">
+        <label class="fl">Week End Date *</label>
+        <input type="date" id="nw-end">
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label class="fl">Week Label *</label>
+      <input type="text" id="nw-label" placeholder="e.g. 25–31 May 2026">
+    </div>
+    <div style="background:var(--surface3);border:1px solid var(--border-l);border-radius:var(--r);padding:14px;margin-bottom:14px">
+      <div style="font-size:13px;font-weight:500;margin-bottom:10px"><i class="ti ti-copy" style="color:var(--accent)"></i> Starting Canvas</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="radio" name="nw-copy" value="blank" checked style="accent-color:var(--ink)"> Start with blank canvas
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="radio" name="nw-copy" value="copy" style="accent-color:var(--ink)"> Copy from previous week
+          <select id="nw-copy-week" style="width:auto;min-width:160px;margin-left:4px" onclick="document.querySelector('[name=nw-copy][value=copy]').checked=true">
+            <option value="">— Select week —</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--ink3);margin-bottom:14px;padding:10px 12px;background:var(--orange-l);border-radius:var(--r);border:1px solid #f0d0a0">
+      <i class="ti ti-info-circle" style="color:var(--orange)"></i> New week starts as <strong>Draft</strong> — not visible to viewers until you make it Live.
+    </div>
+    <div class="modal-acts">
+      <button class="btn btn-primary" onclick="createNewWeek()"><i class="ti ti-check"></i> Create Week</button>
+      <button class="btn btn-ghost" onclick="closeModal('new-week-modal')"><i class="ti ti-x"></i> Cancel</button>
+    </div>
+    <div id="nw-msg"></div>
+  </div>
+</div>
+
+
+<!-- NOTIFY MODAL -->
+<div class="modal-bg" id="notify-modal">
+  <div class="modal" style="width:560px">
+    <h3><i class="ti ti-brand-whatsapp" style="color:#25D366;margin-right:8px"></i>Send WhatsApp Notification</h3>
+    <div style="font-size:12px;color:var(--ink3);margin-bottom:10px">Message ready hai — copy karein ya seedha WhatsApp par open karein:</div>
+    <textarea id="notify-msg-text" style="width:100%;min-height:200px;font-family:var(--mono);font-size:11px;line-height:1.6;margin-bottom:12px;background:var(--surface3);border-radius:var(--r);padding:10px;border:1px solid var(--border-l);resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a id="notify-wa-btn" href="#" target="_blank" class="btn" style="background:#25D366;color:#fff;flex:1;justify-content:center;text-decoration:none">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Open in WhatsApp
+      </a>
+      <button class="btn btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('notify-msg-text').value).then(()=>toast('Message copied!'))">
+        <i class="ti ti-copy"></i> Copy Message
+      </button>
+    </div>
+    <div class="modal-acts">
+      <button class="btn btn-ghost" onclick="closeModal('notify-modal')"><i class="ti ti-x"></i> Close</button>
+    </div>
+  </div>
+</div>
+<!-- SHARE MODAL -->
+<div class="modal-bg" id="share-modal">
+  <div class="modal" style="width:500px">
+    <h3><i class="ti ti-share" style="color:var(--accent);margin-right:8px"></i>Share Timetable</h3>
+    <div style="font-size:13px;color:var(--ink2);margin-bottom:14px">
+      Shareable link for: <strong id="share-modal-label"></strong>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label class="fl">Link</label>
+      <div style="display:flex;gap:7px">
+        <input type="text" id="share-url-input" readonly style="font-family:var(--mono);font-size:11px;background:var(--surface3)">
+        <button class="btn btn-secondary btn-sm" style="flex-shrink:0" onclick="navigator.clipboard.writeText(document.getElementById('share-url-input').value).then(()=>toast('Copied!'))"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <a id="share-whatsapp-btn" href="#" target="_blank" class="btn btn-primary" style="background:#25D366;flex:1;justify-content:center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white" style="margin-right:4px"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Share on WhatsApp
+      </a>
+    </div>
+    <div class="modal-acts">
+      <button class="btn btn-ghost" onclick="closeModal('share-modal')"><i class="ti ti-x"></i> Close</button>
+    </div>
+  </div>
+</div>
+<!-- SLOT MODAL -->
+<div class="modal-bg" id="slot-modal">
+  <div class="modal" style="width:580px">
+    <h3 id="slot-modal-title"><i class="ti ti-calendar-plus" style="color:var(--accent);margin-right:6px"></i>Add Slot</h3>
+    <input type="hidden" id="sm-slot-id">
+    <div class="form-group" style="margin-bottom:11px">
+      <label class="fl">Day *</label>
+      <div class="days-multi" id="sm-days-primary" style="margin-top:4px"></div>
+    </div>
+    <div class="two-col" style="margin-bottom:11px">
+      <div class="form-group"><label class="fl">Start Time *</label><input type="time" id="sm-start" value="09:00"></div>
+      <div class="form-group"><label class="fl">End Time *</label><input type="time" id="sm-end" value="10:30"></div>
+    </div>
+    <div class="form-group" style="margin-bottom:11px">
+      <label class="fl">Batch *</label>
+      <select id="sm-batch" onchange="onSmBatch()"><option value="">— Select Batch —</option></select>
+    </div>
+    <div class="two-col" style="margin-bottom:11px">
+      <div class="form-group" style="display:flex;flex-direction:column;gap:4px">
+        <label class="fl">Subject *</label>
+        <select id="sm-subject" onchange="onSmSubjectChange()"><option value="">—</option></select>
+        <div id="sm-subject-custom-wrap" style="display:none;margin-top:4px">
+          <input type="text" id="sm-subject-custom" placeholder="Enter custom subject name">
+        </div>
+      </div>
+      <div class="form-group"><label class="fl">Teacher</label><select id="sm-teacher"><option value="">—</option></select></div>
+    </div>
+    <div class="form-group" style="margin-bottom:11px">
+      <label class="fl">Notes</label>
+      <input type="text" id="sm-notes" placeholder="e.g. Test, Practice Session, Extra Lecture">
+    </div>
+    <div style="background:var(--surface3);border:1px solid var(--border-l);border-radius:var(--r);padding:11px;margin-bottom:11px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <input type="checkbox" id="sm-coteach" onchange="toggleCoTeach()" style="width:16px;height:16px;accent-color:var(--ink);cursor:pointer">
+        <label for="sm-coteach" style="font-size:12px;font-weight:500;cursor:pointer;color:var(--ink2)"><i class="ti ti-users" style="color:var(--accent)"></i> Add co-teacher (e.g. DB/RA)</label>
+      </div>
+      <div id="sm-coteach-wrap" style="display:none">
+        <div class="form-group"><label class="fl">Co-Teacher</label><select id="sm-teacher2"><option value="">— None —</option></select></div>
+      </div>
+    </div>
+    <div style="background:var(--surface3);border:1px solid var(--border-l);border-radius:var(--r);padding:11px;margin-bottom:11px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <input type="checkbox" id="sm-copy" onchange="toggleCopyDays()" style="width:16px;height:16px;accent-color:var(--ink);cursor:pointer">
+        <label for="sm-copy" style="font-size:12px;font-weight:500;cursor:pointer;color:var(--ink2)"><i class="ti ti-copy" style="color:var(--green)"></i> Copy to additional days</label>
+      </div>
+      <div id="sm-copy-wrap" style="display:none">
+        <div class="days-multi" id="sm-copy-days"></div>
+        <div id="sm-copy-preview" style="font-size:11px;color:var(--green);margin-top:6px;font-family:var(--mono)"></div>
+      </div>
+    </div>
+    <div id="sm-conflict-msg"></div>
+    <div class="modal-acts">
+      <button class="btn btn-primary" onclick="saveSlot()"><i class="ti ti-check"></i> Save</button>
+      <button class="btn btn-ghost" onclick="closeModal('slot-modal')"><i class="ti ti-x"></i> Cancel</button>
+      <button class="btn btn-danger" id="sm-del-btn" style="display:none;margin-left:auto" onclick="deleteSlot()"><i class="ti ti-trash"></i> Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://zsfdzxnbcafsvublvmhh.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZmR6eG5iY2Fmc3Z1Ymx2bWhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0MzcxOTIsImV4cCI6MjA5NTAxMzE5Mn0._O9I3PS-0_b3b7HaVchzEY8HQalgEAnxi-IpvNG2iu0';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const WORK_DAYS=['Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// 30 faculty colors
+const FAC_COLORS=[
+  {fg:'#166534',bg:'#dcfce7',mid:'#86efac'},{fg:'#14532d',bg:'#bbf7d0',mid:'#4ade80'},
+  {fg:'#065f46',bg:'#d1fae5',mid:'#6ee7b7'},{fg:'#1e3a8a',bg:'#dbeafe',mid:'#93c5fd'},
+  {fg:'#1e40af',bg:'#bfdbfe',mid:'#60a5fa'},{fg:'#0e7490',bg:'#cffafe',mid:'#67e8f9'},
+  {fg:'#155e75',bg:'#e0f2fe',mid:'#7dd3fc'},{fg:'#4c1d95',bg:'#ede9fe',mid:'#c4b5fd'},
+  {fg:'#5b21b6',bg:'#f3e8ff',mid:'#d8b4fe'},{fg:'#6d28d9',bg:'#ede9fe',mid:'#a78bfa'},
+  {fg:'#7c2d8c',bg:'#fae8ff',mid:'#e879f9'},{fg:'#991b1b',bg:'#fee2e2',mid:'#fca5a5'},
+  {fg:'#9d174d',bg:'#fce7f3',mid:'#f9a8d4'},{fg:'#be123c',bg:'#ffe4e6',mid:'#fda4af'},
+  {fg:'#92400e',bg:'#fef3c7',mid:'#fcd34d'},{fg:'#78350f',bg:'#ffedd5',mid:'#fdba74'},
+  {fg:'#7c2d12',bg:'#fee2e2',mid:'#fca5a5'},{fg:'#134e4a',bg:'#ccfbf1',mid:'#5eead4'},
+  {fg:'#164e63',bg:'#cffafe',mid:'#22d3ee'},{fg:'#312e81',bg:'#e0e7ff',mid:'#a5b4fc'},
+  {fg:'#1e1b4b',bg:'#e8e7ff',mid:'#818cf8'},{fg:'#1e293b',bg:'#f1f5f9',mid:'#94a3b8'},
+  {fg:'#0f172a',bg:'#f8fafc',mid:'#64748b'},{fg:'#44403c',bg:'#fafaf9',mid:'#a8a29e'},
+  {fg:'#292524',bg:'#f5f5f4',mid:'#78716c'},{fg:'#3f6212',bg:'#ecfccb',mid:'#bef264'},
+  {fg:'#365314',bg:'#f7fee7',mid:'#a3e635'},{fg:'#881337',bg:'#fff1f2',mid:'#fda4af'},
+  {fg:'#0c4a6e',bg:'#f0f9ff',mid:'#7dd3fc'},{fg:'#581c87',bg:'#faf5ff',mid:'#d8b4fe'},
+];
+function facColor(idx){return FAC_COLORS[idx%FAC_COLORS.length]||FAC_COLORS[0];}
+
+// State
+let S={faculty:[],batches:[],slots:[],weeks:[],currentWeekId:'',currentView:'week',editMode:false,filterDiv:'',filterCen:'',filterDay:'',filterFac:'',filterBatch:'',efSlots:[],efColor:0,tmpSlots:[],selColor:0,editBatId:null,editFacId:null};
+
+
+function enforceDifferentTeachers(){
+  const main=document.getElementById('sm-teacher');
+  const co=document.getElementById('sm-teacher2');
+  if(!main || !co) return;
+
+  function sync(){
+    const mainVal = main.value;
+
+    Array.from(co.options).forEach(opt=>{
+      if(opt.value !== '' && opt.value === mainVal){
+        opt.style.display='none';
+      } else {
+        opt.style.display='';
+      }
+    });
+
+    if(co.value === mainVal){
+      co.value='';
+    }
+  }
+
+  main.addEventListener('change', sync);
+
+  co.addEventListener('change', ()=>{
+    if(co.value && co.value === main.value){
+      alert('Co-faculty must be different from main faculty');
+      co.value='';
+    }
+  });
+
+  sync();
+}
+
+function onSmSubjectChange(){
+  var sel=document.getElementById('sm-subject');
+  var wrap=document.getElementById('sm-subject-custom-wrap');
+  if(sel.value==='__new__'){
+    wrap.style.display='block';
+  } else {
+    wrap.style.display='none';
+  }
+  onSmSubject();
+}
+
+
+// ══════════════════════════════════════════
+// INIT & AUTH
+// ══════════════════════════════════════════
+async function init(){
+  showLoading(true,'Connecting to database...');
+  try{
+    const {data:{session},error:authErr}=await sb.auth.getSession();
+    if(authErr) throw new Error('Auth error: '+authErr.message);
+    await loadPublicData();
+    if(session){
+      // Even if admin, check if URL has share params → go to viewer
+      const params=new URLSearchParams(window.location.search);
+      if(params.has('batch')||params.has('faculty')||params.has('division')||params.has('centre')){
+        applyURLParams();showViewer();
+      } else {showAdmin(session);}
+    } else {
+      applyURLParams();showViewer();
+    }
+  }catch(e){
+    console.error('Init error:',e);
+    showViewer();
+    // Show connection error on login page
+    setTimeout(()=>{
+      const isTableMissing=e.message.includes('table')&&(e.message.includes('does not exist')||e.message.includes('relation'));
+      if(isTableMissing){
+        showMsg('login-msg','Tables nahi mili. Pehle Supabase SQL Editor mein setup SQL run karein.','err');
+      } else {
+        showMsg('login-msg','Connection error: '+e.message,'err');
+      }
+    },200);
+  }
+  showLoading(false);
+}
+
+async function loadPublicData(){
+  const isAdmin=(await sb.auth.getSession()).data.session!=null;
+  const [fRes,bRes,sRes,wRes]=await Promise.all([
+    sb.from('faculty').select('*').order('name'),
+    sb.from('batches').select('*').order('name'),
+    sb.from('timetable_slots').select('*').order('start_time'),
+    sb.from('weeks').select('*').order('week_start'),
+  ]);
+  if(fRes.error) throw new Error('Faculty table error: '+fRes.error.message+'. SQL setup run karein.');
+  if(bRes.error) throw new Error('Batches table error: '+bRes.error.message);
+  if(sRes.error) throw new Error('Slots table error: '+sRes.error.message);
+  S.faculty=fRes.data||[];
+  S.batches=bRes.data||[];
+  S.slots=sRes.data||[];
+  // Weeks: admin sees all, viewer sees only live
+  S.weeks=isAdmin?(wRes.data||[]):(wRes.data||[]).filter(w=>w.status==='live');
+  // Set current week — prefer live week closest to today, else latest
+  if(!S.currentWeekId||!S.weeks.find(w=>w.id===S.currentWeekId)){
+    const live=S.weeks.filter(w=>w.status==='live');
+    const today=new Date().toISOString().slice(0,10);
+    const cur=live.find(w=>w.week_start<=today&&w.week_end>=today)||live[live.length-1]||S.weeks[S.weeks.length-1];
+    S.currentWeekId=cur?.id||'';
+  }
+  console.log('Loaded:',S.faculty.length,'faculty,',S.batches.length,'batches,',S.slots.length,'slots,',S.weeks.length,'weeks');
+  populateSearchDropdowns();
+  populateWeekSelectors();
+}
+
+function populateSearchDropdowns(){
+  // Faculty dropdown
+  const facSel=document.getElementById('v-filter-fac');
+  if(facSel){
+    const cur=facSel.value;
+    facSel.innerHTML='<option value="">All Faculty</option>'+
+      S.faculty.map(f=>`<option value="${f.init}">${f.name} (${f.init})</option>`).join('');
+    if(cur)facSel.value=cur;
+  }
+  // Batch dropdown
+  const batSel=document.getElementById('v-filter-batch');
+  if(batSel){
+    const cur=batSel.value;
+    batSel.innerHTML='<option value="">All Batches</option>'+
+      S.batches.map(b=>`<option value="${b.id}">${b.name}${b.centre?' ('+b.centre+')':''}</option>`).join('');
+    if(cur)batSel.value=cur;
+  }
+}
+
+async function doLogin(){
+  const email=v('login-email'),pw=v('login-password');
+  if(!email||!pw){showMsg('login-msg','Email aur password dono enter karein','err');return;}
+  showMsg('login-msg','<span class="spin">↻</span> Signing in...','info');
+  const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
+  if(error){showMsg('login-msg',error.message,'err');return;}
+  showAdmin(data.session);
+}
+
+async function doLogout(){
+  await sb.auth.signOut();
+  showViewer();
+  toast('Logged out');
+}
+
+function showViewer(){
+  showPage('page-viewer');
+  populateWeekSelectors();
+  // For viewer, default to a live week
+  const liveWeeks=S.weeks.filter(w=>w.status==='live');
+  if(liveWeeks.length){
+    if(!S.currentWeekId||!liveWeeks.find(w=>w.id===S.currentWeekId)){
+      const today=new Date().toISOString().slice(0,10);
+      const cur=liveWeeks.find(w=>w.week_start<=today&&w.week_end>=today)||liveWeeks[liveWeeks.length-1];
+      S.currentWeekId=cur?.id||'';
+      const sel=document.getElementById('viewer-week-sel');
+      if(sel) sel.value=S.currentWeekId;
+    }
+  }
+  updateViewerWeekRange();
+  renderCurrentView('viewer');
+}
+
+function showAdmin(session){
+  document.getElementById('admin-user-email').textContent=session.user.email;
+  showPage('page-admin');
+  renderFacList();renderBatList();
+  populateWeekSelectors();
+  renderCurrentView('admin');
+  // Show import banner if DB is empty
+  const banner=document.getElementById('import-banner');
+  if(banner) banner.style.display=(!S.faculty.length&&!S.slots.length)?'block':'none';
+}
+
+function gotoViewer(){showViewer();}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════
+// SUPABASE CRUD HELPERS
+// ══════════════════════════════════════════
+async function dbSave(table,data){
+  const {error}=await sb.from(table).upsert(data);
+  if(error) throw error;
+}
+async function dbDelete(table,id){
+  const {error}=await sb.from(table).delete().eq('id',id);
+  if(error) throw error;
+}
+
+// ══════════════════════════════════════════
+// FACULTY
+// ══════════════════════════════════════════
+function makeDays(id){
+  const el=document.getElementById(id);if(!el)return;
+  el.innerHTML='';
+  DAYS.forEach(d=>{
+    const b=document.createElement('span');b.className='day-pill';b.textContent=d;
+    b.onclick=()=>b.classList.toggle('on');el.appendChild(b);
+  });
+}
+function getDays(id){return[...document.querySelectorAll(`#${id} .day-pill.on`)].map(b=>b.textContent);}
+function setDays(id,arr){document.querySelectorAll(`#${id} .day-pill`).forEach(b=>b.classList.toggle('on',arr?.includes(b.textContent)));}
+
+function makeColors(rowId,selIdx,onPick){
+  const el=document.getElementById(rowId);if(!el)return;
+  el.innerHTML='';
+  el.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-width:400px';
+  FAC_COLORS.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='color-dot'+(i===selIdx?' on':'');
+    d.style.cssText=`background:${c.fg};width:22px;height:22px;border-radius:50%;cursor:pointer;border:2.5px solid ${i===selIdx?'#1d1d1f':'transparent'};transition:all .15s;flex-shrink:0`;
+    d.onclick=()=>{
+      el.querySelectorAll('.color-dot').forEach(x=>{x.style.borderColor='transparent';x.style.transform='scale(1)';x.classList.remove('on');});
+      d.classList.add('on');d.style.borderColor='#1d1d1f';d.style.transform='scale(1.25)';
+      onPick(i);
+    };
+    el.appendChild(d);
+  });
+}
+
+function addFSlot(){
+  const days=getDays('fsl-days'),from=v('fsl-from'),to=v('fsl-to');
+  if(!days.length||!from||!to){toast('Days aur time select karein','err');return;}
+  if(from>=to){toast('End time baad honi chahiye','err');return;}
+  S.tmpSlots.push({days,from,to});renderFSlots();
+}
+function renderFSlots(){
+  document.getElementById('fsl-preview').innerHTML=S.tmpSlots.map((sl,i)=>
+    `<span class="slot-tag">${sl.days.join(',')} ${sl.from}–${sl.to}<button onclick="S.tmpSlots.splice(${i},1);renderFSlots()">×</button></span>`
+  ).join('');
+}
+
+async function saveFaculty(){
+  const name=v('fn'),init=v('fi').toUpperCase(),subj=v('fs');
+  if(!name||!init){toast('Naam aur initials zaroori hain','err');return;}
+  showLoading(true,'Saving...');
+  try{
+    const fac={
+      id:S.editFacId||('f_'+Date.now()),name,init,subject:subj,
+      color:S.selColor,availability:S.tmpSlots
+    };
+    await dbSave('faculty',fac);
+    await loadPublicData();
+    renderFacList();resetFacForm();
+    toast(name+' saved!');
+  }catch(e){toast('Error: '+e.message,'err');}
+  showLoading(false);
+}
+
+function resetFacForm(){
+  ['fn','fi','fs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  S.tmpSlots=[];renderFSlots();S.editFacId=null;S.selColor=0;
+  makeDays('fsl-days');makeColors('fc-row',0,i=>S.selColor=i);
+  document.getElementById('fac-form-title').textContent='Add Faculty';
+  document.getElementById('fac-save-lbl').textContent='Save Faculty';
+  document.getElementById('fac-edit-badge').style.display='none';
+}
+
+async function deleteFac(id){
+  if(!confirm('Delete this faculty?'))return;
+  showLoading(true);
+  try{await dbDelete('faculty',id);await loadPublicData();renderFacList();toast('Deleted');}
+  catch(e){toast('Error: '+e.message,'err');}
+  showLoading(false);
+}
+
+function openEditFac(id){
+  const f=S.faculty.find(x=>x.id===id);if(!f)return;
+  S.editFacId=id;S.efSlots=[...(f.availability||[]).map(s=>({...s,days:[...s.days]}))];S.efColor=f.color||0;
+  document.getElementById('ef-id').value=id;
+  document.getElementById('ef-name').value=f.name;
+  document.getElementById('ef-init').value=f.init;
+  document.getElementById('ef-subj').value=f.subject||'';
+  makeDays('ef-days');makeColors('ef-color-row',S.efColor,i=>S.efColor=i);
+  renderEFSlots();openModal('edit-fac-modal');
+}
+function addEFSlot(){
+  const days=getDays('ef-days'),from=v('ef-from'),to=v('ef-to');
+  if(!days.length||!from||!to)return;
+  S.efSlots.push({days,from,to});renderEFSlots();
+}
+function renderEFSlots(){
+  document.getElementById('ef-slots-preview').innerHTML=S.efSlots.map((sl,i)=>
+    `<span class="slot-tag">${sl.days.join(',')} ${sl.from}–${sl.to}<button onclick="S.efSlots.splice(${i},1);renderEFSlots()">×</button></span>`
+  ).join('');
+}
+async function saveEditFac(){
+  const id=v('ef-id'),name=document.getElementById('ef-name').value.trim(),init=document.getElementById('ef-init').value.trim().toUpperCase();
+  if(!name||!init){toast('Naam zaroori hai','err');return;}
+  showLoading(true);
+  try{
+    await dbSave('faculty',{id,name,init,subject:document.getElementById('ef-subj').value.trim(),color:S.efColor,availability:S.efSlots});
+    await loadPublicData();renderFacList();closeModal('edit-fac-modal');toast(name+' updated!');
+  }catch(e){toast('Error: '+e.message,'err');}
+  showLoading(false);
+}
+
+function renderFacList(){
+  const el=document.getElementById('fac-list');if(!el)return;
+  document.getElementById('fac-count').textContent=S.faculty.length?`(${S.faculty.length})`:'';
+  if(!S.faculty.length){el.innerHTML='<div class="empty"><i class="ti ti-user-off"></i><p>No faculty added yet.</p></div>';return;}
+  el.innerHTML=S.faculty.map(f=>{
+    const c=facColor(f.color||0);
+    return`<div class="list-item">
+      <div class="avatar" style="background:${c.bg};color:${c.fg};border:1.5px solid ${c.mid}">${f.init}</div>
+      <div class="list-item-body">
+        <div class="list-item-name">${f.name} <span class="badge b-green">${f.init}</span></div>
+        <div class="list-item-meta">${f.subject||'No subject'}</div>
+        <div class="slots-wrap">${(f.availability||[]).map(sl=>`<span class="slot-tag" style="cursor:default">${sl.days.join(',')} ${sl.from}–${sl.to}</span>`).join('')||'<span style="font-size:11px;color:var(--ink3)">All day availability</span>'}</div>
+      </div>
+      <div class="list-item-acts">
+        <div class="btn-with-label"><button class="btn-icon edit" onclick="openEditFac('${f.id}')"><i class="ti ti-pencil"></i></button><span class="btn-lbl">Edit</span></div>
+        <div class="btn-with-label"><button class="btn-icon del" onclick="deleteFac('${f.id}')"><i class="ti ti-trash"></i></button><span class="btn-lbl">Del</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+// BATCHES
+// ══════════════════════════════════════════
+function addSubjRow(name='',lpw=2,tId=''){
+  const list=document.getElementById('bsubj-list');
+  const row=document.createElement('div');row.className='subject-row';
+  const facOpts=S.faculty.map(f=>`<option value="${f.id}"${f.id===tId?' selected':''}>${f.name} (${f.init})</option>`).join('');
+  row.innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:4px;flex:2;min-width:120px">
+      <select class="subj-sel" onchange="onSubjSel(this)" style="margin:0;width:100%">
+        <option value="">— Subject —</option>
+        ${getKnownSubjects().map(s=>`<option value="${s}"${s===name?' selected':''}>${s}</option>`).join('')}
+        <option value="__new__">✏ Enter new…</option>
+      </select>
+      <div class="custom-subj-wrap" style="display:none"><input class="custom-subj-input" type="text" placeholder="Subject name" style="margin:0;flex:1"></div>
+    </div>
+    <input class="lpw-inp" type="number" value="${lpw}" min="1" max="20" style="width:68px;flex:none;margin:0" placeholder="Lec/wk">
+    <select class="teacher-sel" style="flex:2;min-width:110px;margin:0"><option value="">— Teacher —</option>${facOpts}</select>
+    <button class="btn-icon del" onclick="this.closest('.subject-row').remove()"><i class="ti ti-x"></i></button>`;
+  list.appendChild(row);
+  if(name&&!getKnownSubjects().includes(name)){
+    const sel=row.querySelector('.subj-sel');sel.value='__new__';
+    row.querySelector('.custom-subj-wrap').style.display='block';
+    row.querySelector('.custom-subj-input').value=name;
+  }
+}
+function onSubjSel(sel){
+  const wrap=sel.closest('.subject-row').querySelector('.custom-subj-wrap');
+  wrap.style.display=sel.value==='__new__'?'block':'none';
+  if(sel.value!=='__new__') autoPickTeacher(sel.value,sel.closest('.subject-row'));
+}
+function autoPickTeacher(subj,row){
+  if(!subj)return;
+  const tSel=row.querySelector('.teacher-sel');if(tSel.value)return;
+  const fac=S.faculty.find(f=>(f.subject||'').toLowerCase().split(',').map(s=>s.trim()).includes(subj.toLowerCase()));
+  if(fac)tSel.value=fac.id;
+}
+function getKnownSubjects(){
+  const set=new Set(['FREE', 'Practice', 'Test']);
+  S.faculty.forEach(f=>(f.subject||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>set.add(s)));
+  S.batches.forEach(b=>(b.subjects||[]).forEach(s=>s.name&&set.add(s.name)));
+  return [...set].sort();
+}
+function getSubjects(){
+  return[...document.querySelectorAll('#bsubj-list .subject-row')].map(r=>{
+    const sel=r.querySelector('.subj-sel');
+    const name=sel.value==='__new__'?r.querySelector('.custom-subj-input').value.trim():sel.value;
+    return{name,lpw:parseInt(r.querySelector('.lpw-inp').value)||2,teacherId:r.querySelector('.teacher-sel').value};
+  }).filter(s=>s.name);
+}
+
+async function saveBatch(){
+  const name=v('bn');if(!name){toast('Batch name zaroori hai','err');return;}
+  showLoading(true,'Saving...');
+  try{
+    const batch={
+      id:S.editBatId||('b_'+Date.now()),name,code:v('bc'),
+      division:document.getElementById('b-division').value,
+      centre:document.getElementById('b-centre').value,
+      duration:parseInt(v('bd'))||90,lpw:parseInt(v('blpw'))||6,
+      break_min:parseInt(v('bbrk'))||10,
+      days:getDays('bdays'),
+      start_time:v('bst')||'08:00',end_time:v('bet')||'20:00',
+      subjects:getSubjects()
+    };
+    await dbSave('batches',batch);
+    await loadPublicData();renderBatList();resetBatchForm();toast(`"${name}" saved!`);
+  }catch(e){toast('Error: '+e.message,'err');}
+  showLoading(false);
+}
+function editBatch(id){
+  const b=S.batches.find(x=>x.id===id);if(!b)return;
+  S.editBatId=id;
+  document.getElementById('bn').value=b.name;document.getElementById('bc').value=b.code||'';
+  document.getElementById('b-division').value=b.division||'';document.getElementById('b-centre').value=b.centre||'';
+  document.getElementById('bd').value=b.duration||90;document.getElementById('blpw').value=b.lpw||6;
+  document.getElementById('bbrk').value=b.break_min||10;
+  document.getElementById('bst').value=b.start_time||'08:00';document.getElementById('bet').value=b.end_time||'20:00';
+  setDays('bdays',b.days||[]);
+  document.getElementById('bsubj-list').innerHTML='';
+  (b.subjects||[]).forEach(s=>addSubjRow(s.name,s.lpw,s.teacherId));
+  document.getElementById('bat-form-title').textContent='Edit Batch';
+  document.getElementById('bat-save-lbl').textContent='Update Batch';
+  document.getElementById('bat-edit-badge').style.display='';
+  adminTab(1);window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetBatchForm(){
+  ['bn','bc'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['bd','blpw','bbrk'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.value=[90,6,10][i];});
+  document.getElementById('bst').value='08:00';document.getElementById('bet').value='20:00';
+  document.getElementById('b-division').value='';document.getElementById('b-centre').value='';
+  document.getElementById('bsubj-list').innerHTML='';makeDays('bdays');S.editBatId=null;
+  document.getElementById('bat-form-title').textContent='Add Batch';
+  document.getElementById('bat-save-lbl').textContent='Save Batch';
+  document.getElementById('bat-edit-badge').style.display='none';
+}
+async function deleteBatch(id){
+  if(!confirm('Delete this batch and all its slots?'))return;
+  showLoading(true);
+  try{await dbDelete('batches',id);await loadPublicData();renderBatList();toast('Batch deleted');}
+  catch(e){toast('Error: '+e.message,'err');}
+  showLoading(false);
+}
+function renderBatList(){
+  const el=document.getElementById('bat-list');if(!el)return;
+  document.getElementById('bat-count').textContent=S.batches.length?`(${S.batches.length})`:'';
+  if(!S.batches.length){el.innerHTML='<div class="empty"><i class="ti ti-school-off"></i><p>No batches added yet.</p></div>';return;}
+  el.innerHTML=S.batches.map((b,bi)=>`
+    <div class="list-item">
+      <div class="avatar" style="background:var(--surface3);color:var(--ink2);font-size:10px">${b.code||bi+1}</div>
+      <div class="list-item-body">
+        <div class="list-item-name">${b.name}</div>
+        <div class="list-item-meta">
+          ${b.division?`<span class="badge b-blue" style="margin-right:4px">${b.division}</span>`:''}
+          ${b.centre?`<span class="badge b-green" style="margin-right:4px">${b.centre}</span>`:''}
+          ${b.duration}min · ${b.lpw}/wk · ${(b.days||[]).join(',')}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">
+          ${(b.subjects||[]).map(s=>{const t=S.faculty.find(f=>f.id===s.teacherId);return`<span class="badge b-green">${s.name}${t?' → '+t.init:''}</span>`;}).join('')}
+        </div>
+      </div>
+      <div class="list-item-acts">
+        <div class="btn-with-label"><button class="btn-icon edit" onclick="editBatch('${b.id}')"><i class="ti ti-pencil"></i></button><span class="btn-lbl">Edit</span></div>
+        <div class="btn-with-label"><button class="btn-icon del" onclick="deleteBatch('${b.id}')"><i class="ti ti-trash"></i></button><span class="btn-lbl">Del</span></div>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+// TIMETABLE RENDERING
+// ══════════════════════════════════════════
+function toMin(t){if(!t)return 0;const[h,m]=t.split(':').map(Number);return h*60+m;}
+function fromMin(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function overlaps(s1,e1,s2,e2){return s1<e2&&s2<e1;}
+
+function getFilteredSlots(){
+  const isAdmin=document.getElementById('page-admin')?.classList.contains('active');
+  const div=(isAdmin?document.getElementById('tt-filter-div'):document.getElementById('v-filter-div'))?.value||S.filterDiv;
+  const cen=(isAdmin?document.getElementById('tt-filter-cen'):document.getElementById('v-filter-cen'))?.value||S.filterCen;
+  const day=document.getElementById('v-filter-day')?.value||S.filterDay;
+  const fac=document.getElementById('v-filter-fac')?.value||S.filterFac;
+  const batch=document.getElementById('v-filter-batch')?.value||S.filterBatch;
+
+  let slots=S.slots;
+
+  // Week filter — always apply
+  const wId=S.currentWeekId;
+  if(wId) slots=slots.filter(sl=>sl.week_id===wId);
+
+  // Division + Centre filter
+  if(div||cen){
+    const matchBatches=S.batches.filter(b=>(!div||b.division===div)&&(!cen||b.centre===cen)).map(b=>b.id);
+    slots=slots.filter(sl=>matchBatches.includes(sl.batch_id));
+  }
+  // Day filter
+  if(day) slots=slots.filter(sl=>sl.day===day);
+  // Faculty filter
+  if(fac) slots=slots.filter(sl=>sl.teacher_init===fac);
+  // Batch filter
+  if(batch) slots=slots.filter(sl=>sl.batch_id===batch);
+
+  return slots;
+}
+
+function slotCellColor(sl){
+  const fac=S.faculty.find(f=>f.init===sl.teacher_init);
+  if(!fac)return{bg:'#f1f5f9',fg:'#334155',border:'#94a3b8'};
+  const c=facColor(fac.color||0);
+  // Subject index tinting
+  const subjects=[...new Set(S.batches.flatMap(b=>(b.subjects||[]).filter(s=>s.teacherId===fac.id).map(s=>s.name)))];
+  const si=subjects.indexOf(sl.subject);
+  if(si<=0)return{bg:c.bg,fg:c.fg,border:c.mid};
+  const hex=c.bg.replace('#','');
+  const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);
+  const f2=1-si*0.07;
+  return{bg:`rgb(${Math.round(r*f2+255*(1-f2)*.4)},${Math.round(g*f2+255*(1-f2)*.4)},${Math.round(b*f2+255*(1-f2)*.4)})`,fg:c.fg,border:c.mid};
+}
+
+function buildLegend(slots){
+  const seen=new Set();
+  return slots.filter(sl=>sl.teacher_init&&!seen.has(sl.teacher_init)&&seen.add(sl.teacher_init)).map(sl=>{
+    const fac=S.faculty.find(f=>f.init===sl.teacher_init);if(!fac)return'';
+    const c=facColor(fac.color||0);
+    return`<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:20px;background:${c.bg};color:${c.fg};border:1px solid ${c.mid};font-family:var(--mono);margin-bottom:4px">${fac.init} <span style="opacity:.7;font-size:10px">${fac.name}</span></span>`;
+  }).join('');
+}
+
+function renderCell(sl,day,mode){
+  const c=slotCellColor(sl);
+  const isEdit=mode==='admin'&&S.editMode;
+  const slotId=sl.id;
+  const clickAttr=isEdit?`onclick="openEditSlot('${slotId}')" title="Click to edit"`:'';
+  // Find co-teachers (same batch+subject+start+day)
+  const coSlots=S.slots.filter(s=>s.id!==sl.id&&s.day===day&&s.start_time===sl.start_time&&s.batch_name===sl.batch_name&&s.subject===sl.subject);
+  const uniqueInits=[...new Set([sl.teacher_init,...coSlots.map(s=>s.teacher_init)])].filter(Boolean);
+  const teacherBadges=uniqueInits.map(init=>{
+    const fac=S.faculty.find(f=>f.init===init);
+    const fc=fac?facColor(fac.color||0):{fg:'#555',bg:'#eee',mid:'#ccc'};
+    return`<span style="display:inline-flex;align-items:center;background:${fc.fg};color:#fff;font-size:9px;font-family:var(--mono);padding:1px 6px;border-radius:10px;margin-right:2px;margin-top:2px;font-weight:500">${init}</span>`;
+  }).join('');
+  const notesDiv=sl.notes?`<div class="cn" style="font-size:9.5px;opacity:0.8;font-style:italic;margin-top:2.5px;border-top:0.5px dashed ${c.fg}30;padding-top:2.5px;">📝 ${sl.notes}</div>`:'';
+  return`<div class="tt-cell${isEdit?' editable':''}" style="background:${c.bg};color:${c.fg};border:1px solid ${c.border}20" ${clickAttr}>
+    <div class="cs">${sl.subject}</div>
+    <div style="display:flex;flex-wrap:wrap;margin-bottom:1px">${teacherBadges}</div>
+    <div class="cb">${sl.batch_name} · ${sl.start_time}–${sl.end_time}</div>
+    ${notesDiv}
+  </div>`;
+}
+
+function buildWeekTable(slots,mode){
+  const activeDays=WORK_DAYS.filter(d=>slots.some(s=>s.day===d));
+  const showDays=activeDays.length?activeDays:WORK_DAYS;
+  const allTimes=[...new Set(slots.map(s=>s.start_time))].sort();
+  const isEdit=mode==='admin'&&S.editMode;
+
+  let html=`<div class="tt-wrap"><table class="tt"><thead><tr><th>Time</th>${showDays.map(d=>`<th class="day-h">${d}</th>`).join('')}</tr></thead><tbody>`;
+  allTimes.forEach(t=>{
+    html+=`<tr><td class="time-col">${t}</td>`;
+    showDays.forEach(d=>{
+      const here=slots.filter(s=>s.day===d&&s.start_time===t);
+      // Group co-teachers
+      const grouped={};
+      here.forEach(sl=>{const k=sl.batch_name+'|'+sl.subject;if(!grouped[k])grouped[k]=sl;});
+      html+=`<td>`;
+      Object.values(grouped).forEach(sl=>{html+=renderCell(sl,d,mode);});
+      if(isEdit&&!here.length){
+        html+=`<div class="empty-cell-drop" onclick="openAddSlot('${d}','${t}')"><i class="ti ti-plus" style="font-size:14px"></i></div>`;
+      }
+      html+=`</td>`;
+    });
+    html+=`</tr>`;
+  });
+  if(isEdit){
+    html+=`<tr><td class="time-col" style="color:var(--accent);font-size:10px">+ new</td>`;
+    showDays.forEach(d=>{html+=`<td><div class="empty-cell-drop" onclick="openAddSlot('${d}','')"><i class="ti ti-plus" style="font-size:12px"></i></div></td>`;});
+    html+=`</tr>`;
+  }
+  html+=`</tbody></table></div>`;
+  return html;
+}
+
+function renderTT(mode){
+  const outId=mode==='admin'?'tt-out':'v-tt-out';
+  const sumId=mode==='admin'?'sum-out':'v-sum-out';
+  const el=document.getElementById(outId);if(!el)return;
+  const slots=getFilteredSlots();
+  // Draft warning for admin
+  const week=S.weeks.find(w=>w.id===S.currentWeekId);
+  let draftBanner='';
+  if(mode==='admin'&&week&&week.status==='draft'){
+    draftBanner=`<div style="background:var(--orange-l);border:1px solid #f0d0a0;border-radius:var(--r);padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--orange);display:flex;align-items:center;gap:8px"><i class="ti ti-pencil"></i><span><strong>DRAFT</strong> — Viewers cannot see this week. Click <strong>"Make Live"</strong> when ready.</span></div>`;
+  }
+  if(!slots.length){
+    el.innerHTML=draftBanner+'<div class="empty"><i class="ti ti-calendar-off"></i><p>No slots found. '+(mode==='admin'?'Add slots or select a different week.':'Apply different filter or select another week.')+'</p></div>';
+    return;
+  }
+  const legend=buildLegend(slots);
+  el.innerHTML=draftBanner+`<div style="margin-bottom:10px"><div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-bottom:6px">Faculty</div><div style="display:flex;flex-wrap:wrap;gap:5px">${legend}</div></div>`+buildWeekTable(slots,mode);
+  if(mode==='admin') renderSummary(slots,sumId);
+}
+
+function renderBatchView(mode){
+  const outId=mode==='admin'?'tt-out':'v-batch-out';
+  const el=document.getElementById(outId);if(!el)return;
+  const allSlots=getFilteredSlots();
+  const batchIds=[...new Set(allSlots.map(s=>s.batch_id))];
+  let batchesToShow=S.batches.filter(b=>batchIds.includes(b.id));
+  if(!batchesToShow.length){el.innerHTML='<div class="empty"><i class="ti ti-school-off"></i><p>No batches found.</p></div>';return;}
+  const parts=[];
+  batchesToShow.forEach(function(b,bi){
+    const bSlots=allSlots.filter(function(s){return s.batch_id===b.id;});
+    const times=[...new Set(bSlots.map(function(s){return s.start_time;}))].sort();
+    const bDays=WORK_DAYS.filter(function(d){return bSlots.some(function(s){return s.day===d;});});
+    if(!times.length)return;
+    const safeName=b.name.replace(/"/g,'&quot;');
+    let h='<div class="view-section">';
+    h+='<div class="view-section-hd">';
+    h+='<div class="avatar" style="background:var(--surface3);color:var(--ink2);font-size:10px">'+(b.code||bi+1)+'</div>';
+    h+='<div style="flex:1">';
+    h+='<div class="view-section-title">'+b.name+'</div>';
+    h+='<div class="view-section-meta" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
+    if(b.division) h+='<span class="badge b-blue">'+b.division+'</span>';
+    if(b.centre) h+='<span class="badge b-green">'+b.centre+'</span>';
+    h+='<span style="color:var(--ink3)">'+(b.code||'')+' &middot; '+b.duration+'min</span>';
+    h+='</div></div>';
+    h+='<span class="share-chip" data-type="batch" data-val="'+b.id+'" data-label="'+safeName+'" onclick="shareFromEl(this)">';
+    h+='<i class="ti ti-share" style="font-size:11px"></i> Share</span>';
+    h+='</div>';
+    h+='<div class="tt-wrap"><table class="tt"><thead><tr><th>Time</th>';
+    bDays.forEach(function(d){h+='<th class="day-h">'+d+'</th>';});
+    h+='</tr></thead><tbody>';
+    times.forEach(function(t){
+      h+='<tr><td class="time-col">'+t+'</td>';
+      bDays.forEach(function(d){
+        const here=bSlots.filter(function(s){return s.day===d&&s.start_time===t;});
+        const grouped={};
+        here.forEach(function(sl){const k=sl.subject;if(!grouped[k])grouped[k]=sl;});
+        h+='<td>'+Object.values(grouped).map(function(sl){return renderCell(sl,d,mode);}).join('')+'</td>';
+      });
+      h+='</tr>';
+    });
+    h+='</tbody></table></div></div>';
+    parts.push(h);
+  });
+  el.innerHTML=parts.join('')||'<div class="empty"><i class="ti ti-school-off"></i><p>No batch data found.</p></div>';
+}
+function renderFacultyView(mode){
+  const outId=mode==='admin'?'tt-out':'v-fac-out';
+  const el=document.getElementById(outId);if(!el)return;
+  const allSlots=getFilteredSlots();
+  const inits=[...new Set(allSlots.map(function(s){return s.teacher_init;}).filter(Boolean))];
+  const facList=S.faculty.filter(function(f){return inits.includes(f.init);});
+  if(!facList.length){el.innerHTML='<div class="empty"><i class="ti ti-user-off"></i><p>No faculty found.</p></div>';return;}
+  const parts=[];
+  facList.forEach(function(fac){
+    const fSlots=allSlots.filter(function(s){return s.teacher_init===fac.init;});
+    const times=[...new Set(fSlots.map(function(s){return s.start_time;}))].sort();
+    const fDays=WORK_DAYS.filter(function(d){return fSlots.some(function(s){return s.day===d;});});
+    if(!times.length)return;
+    const c=facColor(fac.color||0);
+    const dayMins={};
+    fSlots.forEach(function(sl){dayMins[sl.day]=(dayMins[sl.day]||0)+(toMin(sl.end_time)-toMin(sl.start_time));});
+    const total=Object.values(dayMins).reduce(function(a,b){return a+b;},0);
+    const safeName=fac.name.replace(/"/g,'&quot;');
+    let h='<div class="view-section">';
+    h+='<div class="view-section-hd">';
+    h+='<div class="avatar" style="background:'+c.bg+';color:'+c.fg+';border:1.5px solid '+c.mid+'">'+fac.init+'</div>';
+    h+='<div style="flex:1">';
+    h+='<div class="view-section-title">'+fac.name+'</div>';
+    h+='<div class="view-section-meta">'+(fac.subject||'')+' &middot; '+(total/60).toFixed(1)+' hrs/week &middot; '+fDays.length+' days</div>';
+    h+='</div>';
+    h+='<div style="display:flex;gap:5px">';
+    h+='<span class="share-chip" data-type="faculty" data-val="'+fac.init+'" data-label="'+safeName+' ('+fac.init+')" onclick="shareFromEl(this)">';
+    h+='<i class="ti ti-share" style="font-size:11px"></i> Share</span>';
+    if(mode==='admin'){
+      h+='<span class="share-chip" style="background:var(--green-l);color:var(--green);border-color:var(--green-m)" data-init="'+fac.init+'" onclick="notifyFromEl(this)">';
+      h+='<i class="ti ti-brand-whatsapp" style="font-size:11px"></i> Notify</span>';
+    }
+    h+='</div></div>';
+    h+='<div class="tt-wrap"><table class="tt"><thead><tr><th>Time</th>';
+    fDays.forEach(function(d){
+      h+='<th class="day-h">'+d+(dayMins[d]?' <span style="font-size:8px;opacity:.6">('+( dayMins[d]/60).toFixed(1)+'h)</span>':'')+'</th>';
+    });
+    h+='</tr></thead><tbody>';
+    times.forEach(function(t){
+      h+='<tr><td class="time-col">'+t+'</td>';
+      fDays.forEach(function(d){
+        const here=fSlots.filter(function(s){return s.day===d&&s.start_time===t;});
+        h+='<td>'+here.map(function(sl){return renderCell(sl,d,mode);}).join('')+'</td>';
+      });
+      h+='</tr>';
+    });
+    h+='</tbody></table></div></div>';
+    parts.push(h);
+  });
+  el.innerHTML=parts.join('')||'<div class="empty"><i class="ti ti-user-off"></i><p>No faculty data.</p></div>';
+}
+
+// ── SUMMARY ──
+function renderSummary(slots, outId){
+  var el=document.getElementById(outId); if(!el)return;
+  var stats={};
+  slots.forEach(function(sl){
+    var key=sl.teacher_name||sl.teacher_init||'?';
+    if(!stats[key])stats[key]={init:sl.teacher_init,daily:{},total:0,subjects:[]};
+    var dur=toMin(sl.end_time)-toMin(sl.start_time);
+    stats[key].total+=dur;
+    stats[key].daily[sl.day]=(stats[key].daily[sl.day]||0)+dur;
+    if(sl.subject&&stats[key].subjects.indexOf(sl.subject)<0)stats[key].subjects.push(sl.subject);
+  });
+  var entries=Object.entries(stats); if(!entries.length)return;
+  var h='<div style="margin-top:24px"><h2 style="font-size:16px;font-weight:600;margin-bottom:14px">Teacher Workload</h2><div class="sum-grid">';
+  entries.forEach(function(entry){
+    var name=entry[0], st=entry[1];
+    var fac=S.faculty.find(function(f){return f.name===name||f.init===st.init;});
+    var c=facColor(fac?fac.color:0);
+    var days=Object.keys(st.daily).sort();
+    var busiest=days.slice().sort(function(a,b){return st.daily[b]-st.daily[a];})[0];
+    h+='<div class="sum-card">';
+    h+='<div class="sum-name"><div class="avatar" style="background:'+c.bg+';color:'+c.fg+';border:1.5px solid '+c.mid+';width:28px;height:28px;font-size:10px">'+st.init+'</div>';
+    h+='<div><div>'+name+'</div><div style="font-size:10px;color:var(--ink3);font-family:var(--mono)">'+st.subjects.join(', ')+'</div></div></div>';
+    h+='<div class="sum-row"><span>Total/week</span><span class="sum-val">'+(st.total/60).toFixed(1)+' hrs</span></div>';
+    h+='<div class="sum-row"><span>Days</span><span class="sum-val">'+days.length+'</span></div>';
+    h+='<div class="sum-row"><span>Avg/day</span><span class="sum-val">'+(days.length?(st.total/days.length/60).toFixed(1):0)+' hrs</span></div>';
+    h+='<div class="sum-row"><span>Busiest</span><span class="sum-val">'+(busiest||'-')+(busiest?' ('+(st.daily[busiest]/60).toFixed(1)+'h)':'')+'</span></div>';
+    h+='<div style="border-top:1px solid var(--border-l);margin-top:4px;padding-top:4px">';
+    days.forEach(function(d){h+='<div class="sum-row"><span>'+d+'</span><span class="sum-val">'+(st.daily[d]/60).toFixed(1)+'h</span></div>';});
+    h+='</div></div>';
+  });
+  h+='</div></div>';
+  el.innerHTML=h;
+}
+
+// ── VIEW SWITCHING ──
+function setView(v){
+  S.currentView=v;
+  ['week','batch','faculty','conflicts'].forEach(function(n){
+    var b=document.getElementById('vbtn-'+n); if(b)b.classList.toggle('active',n===v);
+  });
+  var cr=document.getElementById('conflicts-report');
+  if(cr)cr.style.display=v==='conflicts'?'block':'none';
+  if(v==='conflicts')renderConflictsReport();
+  else renderCurrentView();
+}
+function renderCurrentView(mode){
+  var m=mode||(document.getElementById('page-admin')&&document.getElementById('page-admin').classList.contains('active')?'admin':'viewer');
+  if(S.currentView==='conflicts'){renderConflictsReport();return;}
+  if(S.currentView==='week'||!S.currentView)renderTT(m);
+  else if(S.currentView==='batch')renderBatchView(m);
+  else renderFacultyView(m);
+  if(m==='admin'){
+    var slots=getFilteredSlots();
+    var rc=detectRoomConflicts(slots); var tc=detectTeacherConflicts(slots);
+    var total=rc.length+tc.length;
+    var badge=document.getElementById('conflicts-badge');
+    if(badge){badge.textContent=total;badge.style.background=total>0?'var(--red)':'var(--green)';}
+  }
+}
+function applyFilter(){
+  var isAdmin=document.getElementById('page-admin')&&document.getElementById('page-admin').classList.contains('active');
+  S.filterDiv=(isAdmin?document.getElementById('tt-filter-div'):document.getElementById('v-filter-div'))||{value:''};
+  S.filterDiv=S.filterDiv.value||'';
+  S.filterCen=(isAdmin?document.getElementById('tt-filter-cen'):document.getElementById('v-filter-cen'))||{value:''};
+  S.filterCen=S.filterCen.value||'';
+  S.filterDay=(document.getElementById('v-filter-day')||{value:''}).value||'';
+  S.filterFac=(document.getElementById('v-filter-fac')||{value:''}).value||'';
+  S.filterBatch=(document.getElementById('v-filter-batch')||{value:''}).value||'';
+  var parts=[];
+  if(S.filterDiv)parts.push(S.filterDiv);
+  if(S.filterCen)parts.push(S.filterCen);
+  if(S.filterDay)parts.push(S.filterDay);
+  if(S.filterFac){var fobj=S.faculty.find(function(x){return x.init===S.filterFac;});parts.push(fobj?fobj.name+' ('+fobj.init+')':S.filterFac);}
+  if(S.filterBatch){var bobj=S.batches.find(function(x){return x.id===S.filterBatch;});parts.push(bobj?bobj.name:S.filterBatch);}
+  var stEl=document.getElementById(isAdmin?'filter-status':'v-filter-status');
+  if(stEl)stEl.textContent=parts.length?'Showing: '+parts.join(' \u00b7 '):'';
+  renderCurrentView(isAdmin?'admin':'viewer');
+}
+function clearFilter(){
+  S.filterDiv='';S.filterCen='';S.filterDay='';S.filterFac='';S.filterBatch='';
+  ['tt-filter-div','tt-filter-cen','v-filter-div','v-filter-cen','v-filter-day','v-filter-fac','v-filter-batch'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.value='';
+  });
+  ['filter-status','v-filter-status'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='';});
+  renderCurrentView();
+}
+function toggleEditMode(){
+  S.editMode=!S.editMode;
+  document.getElementById('edit-icon').className=S.editMode?'ti ti-check':'ti ti-pencil';
+  document.getElementById('edit-lbl').textContent=S.editMode?'Done':'Edit Slots';
+  renderCurrentView('admin');
+}
+function adminTab(i){
+  document.querySelectorAll('#page-admin .tab-btn').forEach(function(b,j){b.classList.toggle('active',i===j);});
+  ['panel-admin-0','panel-admin-1','panel-admin-2'].forEach(function(p,j){
+    var el=document.getElementById(p);if(el)el.classList.toggle('active',i===j);
+  });
+  if(i===2)renderCurrentView('admin');
+}
+function viewerTab(i){
+  document.querySelectorAll('#page-viewer .tab-btn').forEach(function(b,j){b.classList.toggle('active',i===j);});
+  ['panel-viewer-0','panel-viewer-1','panel-viewer-2'].forEach(function(p,j){
+    var el=document.getElementById(p);if(el)el.classList.toggle('active',i===j);
+  });
+  var views=['week','batch','faculty']; S.currentView=views[i];
+  renderCurrentView('viewer');
+}
+
+// ── ROOM CONFLICT DETECTION ──
+function detectRoomConflicts(slots){
+  var conflicts=[]; var byDay={};
+  slots.forEach(function(sl){if(!byDay[sl.day])byDay[sl.day]=[];byDay[sl.day].push(sl);});
+  Object.entries(byDay).forEach(function(entry){
+    var day=entry[0], daySlots=entry[1]; var byRoom={};
+    daySlots.forEach(function(sl){var room=sl.batch_code||'';if(!room)return;if(!byRoom[room])byRoom[room]=[];byRoom[room].push(sl);});
+    Object.entries(byRoom).forEach(function(re2){
+      var room=re2[0], rs=re2[1];
+      for(var i=0;i<rs.length;i++){for(var j=i+1;j<rs.length;j++){
+        var a=rs[i],b=rs[j];
+        if(a.batch_id===b.batch_id)continue;
+        if(a.batch_name===b.batch_name&&a.subject===b.subject&&a.start_time===b.start_time)continue;
+        if(overlaps(toMin(a.start_time),toMin(a.end_time),toMin(b.start_time),toMin(b.end_time))){
+          conflicts.push({day:day,room:room,slot1:{batch:a.batch_name,subject:a.subject,time:a.start_time+'-'+a.end_time},slot2:{batch:b.batch_name,subject:b.subject,time:b.start_time+'-'+b.end_time}});
+        }
+      }}
+    });
+  });
+  return conflicts;
+}
+function detectTeacherConflicts(slots){
+  var conflicts=[]; var byDay={};
+  slots.forEach(function(sl){if(!byDay[sl.day])byDay[sl.day]=[];byDay[sl.day].push(sl);});
+  Object.entries(byDay).forEach(function(entry){
+    var day=entry[0], daySlots=entry[1]; var byT={};
+    daySlots.forEach(function(sl){if(!sl.teacher_init)return;if(!byT[sl.teacher_init])byT[sl.teacher_init]=[];byT[sl.teacher_init].push(sl);});
+    Object.entries(byT).forEach(function(te){
+      var init=te[0], ts=te[1];
+      for(var i=0;i<ts.length;i++){for(var j=i+1;j<ts.length;j++){
+        var a=ts[i],b=ts[j];
+        if(a.batch_name===b.batch_name&&a.subject===b.subject&&a.start_time===b.start_time)continue;
+        if(overlaps(toMin(a.start_time),toMin(a.end_time),toMin(b.start_time),toMin(b.end_time))){
+          conflicts.push({day:day,teacher:init,slot1:{batch:a.batch_name,subject:a.subject,time:a.start_time+'-'+a.end_time,room:a.batch_code},slot2:{batch:b.batch_name,subject:b.subject,time:b.start_time+'-'+b.end_time,room:b.batch_code}});
+        }
+      }}
+    });
+  });
+  return conflicts;
+}
+function renderConflictsReport(){
+  var el=document.getElementById('conflicts-report'); if(!el)return;
+  var slots=getFilteredSlots();
+  var roomC=detectRoomConflicts(slots); var teacherC=detectTeacherConflicts(slots);
+  var total=roomC.length+teacherC.length;
+  var badge=document.getElementById('conflicts-badge');
+  if(badge){badge.textContent=total;badge.style.background=total>0?'var(--red)':'var(--green)';}
+  if(!total){
+    el.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:14px;background:var(--green-l);border-radius:var(--r);border:1px solid var(--green-m);color:var(--green);font-size:13px"><i class="ti ti-circle-check" style="font-size:18px"></i> No conflicts detected!</div>';
+    return;
+  }
+  var h='';
+  if(roomC.length){
+    h+='<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--red);margin-bottom:8px">Room Conflicts ('+roomC.length+')</div>';
+    roomC.forEach(function(c){
+      h+='<div style="background:var(--red-l);border:1px solid #f5c0b8;border-radius:var(--r);padding:11px 14px;margin-bottom:6px;font-size:12px">';
+      h+='<div style="font-weight:600;color:var(--red);margin-bottom:4px">'+c.day+' &middot; Room '+c.room+'</div>';
+      h+='<div>'+c.slot1.batch+' ('+c.slot1.subject+' '+c.slot1.time+') <strong style="color:var(--red)"> vs </strong> '+c.slot2.batch+' ('+c.slot2.subject+' '+c.slot2.time+')</div>';
+      h+='</div>';
+    });
+    h+='</div>';
+  }
+  if(teacherC.length){
+    h+='<div><div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--orange);margin-bottom:8px">Teacher Double-booking ('+teacherC.length+')</div>';
+    teacherC.forEach(function(c){
+      var fac=S.faculty.find(function(f){return f.init===c.teacher;});
+      h+='<div style="background:var(--orange-l);border:1px solid #f0d0a0;border-radius:var(--r);padding:11px 14px;margin-bottom:6px;font-size:12px">';
+      h+='<div style="font-weight:600;color:var(--orange);margin-bottom:4px">'+c.day+' &middot; '+(fac?fac.name+' ('+c.teacher+')':c.teacher)+'</div>';
+      h+='<div>'+c.slot1.batch+' ['+c.slot1.room+'] ('+c.slot1.subject+' '+c.slot1.time+') <strong style="color:var(--orange)"> vs </strong> '+c.slot2.batch+' ['+c.slot2.room+'] ('+c.slot2.subject+' '+c.slot2.time+')</div>';
+      h+='</div>';
+    });
+    h+='</div>';
+  }
+  el.innerHTML=h;
+}
+
+// ── WEEK MANAGEMENT ──
+function populateWeekSelectors(){
+  var adminSel=document.getElementById('admin-week-sel');
+  if(adminSel){
+    var cur=adminSel.value||S.currentWeekId;
+    adminSel.innerHTML=S.weeks.map(function(w){return '<option value="'+w.id+'">'+w.label+' ['+w.status.toUpperCase()+']</option>';}).join('');
+    adminSel.value=cur||((S.weeks[S.weeks.length-1]||{}).id)||'';
+    S.currentWeekId=adminSel.value;
+    updateAdminWeekBadge();
+  }
+  var liveWeeks=S.weeks.filter(function(w){return w.status==='live';});
+  var viewerBar=document.getElementById('viewer-week-bar');
+  var viewerSel=document.getElementById('viewer-week-sel');
+  if(viewerBar&&viewerSel){
+    viewerBar.style.display=liveWeeks.length>1?'block':'none';
+    if(liveWeeks.length>1){
+      viewerSel.innerHTML=liveWeeks.map(function(w){return '<option value="'+w.id+'">'+w.label+'</option>';}).join('');
+      if(!S.currentWeekId||!liveWeeks.find(function(w){return w.id===S.currentWeekId;})){
+        var today=new Date().toISOString().slice(0,10);
+        var cur2=liveWeeks.find(function(w){return w.week_start<=today&&w.week_end>=today;})||liveWeeks[liveWeeks.length-1];
+        viewerSel.value=(cur2||{}).id||'';
+        S.currentWeekId=viewerSel.value;
+      } else viewerSel.value=S.currentWeekId;
+      updateViewerWeekRange();
+    }
+  }
+  var copyFrom=document.getElementById('nw-copy-week');
+  if(copyFrom){
+    copyFrom.innerHTML='<option value="">-- Select week --</option>'+S.weeks.map(function(w){return '<option value="'+w.id+'">'+w.label+'</option>';}).join('');
+    if(S.weeks.length)copyFrom.value=S.weeks[S.weeks.length-1].id;
+  }
+}
+function updateAdminWeekBadge(){
+  var badge=document.getElementById('admin-week-status-badge');
+  var btn=document.getElementById('btn-toggle-live');
+  var week=S.weeks.find(function(w){return w.id===S.currentWeekId;});
+  if(!week||!badge)return;
+  if(week.status==='live'){
+    badge.style.cssText='font-size:11px;padding:3px 10px;border-radius:20px;font-family:var(--mono);font-weight:500;background:var(--green-l);color:var(--green);border:1px solid var(--green-m)';
+    badge.innerHTML='<i class="ti ti-circle-check"></i> LIVE';
+    if(btn)btn.innerHTML='<i class="ti ti-eye-off"></i> Set as Draft';
+  } else {
+    badge.style.cssText='font-size:11px;padding:3px 10px;border-radius:20px;font-family:var(--mono);font-weight:500;background:var(--orange-l);color:var(--orange);border:1px solid #f0d0a0';
+    badge.innerHTML='<i class="ti ti-pencil"></i> DRAFT';
+    if(btn)btn.innerHTML='<i class="ti ti-eye"></i> Make Live';
+  }
+}
+function updateViewerWeekRange(){
+  var el=document.getElementById('viewer-week-range');
+  var week=S.weeks.find(function(w){return w.id===S.currentWeekId;});
+  if(el&&week)el.textContent=week.week_start+' to '+week.week_end;
+}
+function onAdminWeekChange(){
+  var sel=document.getElementById('admin-week-sel');
+  S.currentWeekId=sel?sel.value:'';
+  updateAdminWeekBadge();
+  renderCurrentView('admin');
+}
+function onViewerWeekChange(){
+  var sel=document.getElementById('viewer-week-sel');
+  S.currentWeekId=sel?sel.value:'';
+  updateViewerWeekRange();
+  renderCurrentView('viewer');
+}
+async function toggleWeekStatus(){
+  var week=S.weeks.find(function(w){return w.id===S.currentWeekId;});
+  if(!week)return;
+  var newStatus=week.status==='live'?'draft':'live';
+  if(newStatus==='live'&&!confirm('"'+week.label+'" ko LIVE karo? Viewers ko ye week dikhegi.'))return;
+  if(newStatus==='draft'&&!confirm('"'+week.label+'" ko DRAFT karo? Viewers ko ye week nahi dikhegi.'))return;
+  showLoading(true,'Updating...');
+  try{
+    var r=await sb.from('weeks').update({status:newStatus}).eq('id',week.id);
+    if(r.error)throw r.error;
+    await loadPublicData(); renderCurrentView('admin');
+    toast('Week "'+week.label+'" ab '+newStatus.toUpperCase()+' hai!');
+    if(newStatus==='live'){
+      setTimeout(function(){if(confirm('WhatsApp notification bhejein?'))openNotifyModal(week.id);},800);
+    }
+  }catch(e){toast('Error: '+e.message,'err');}
+  showLoading(false);
+}
+async function deleteWeek(){
+  var week=S.weeks.find(function(w){return w.id===S.currentWeekId;});
+  if(!week)return;
+  if(!confirm('"'+week.label+'" aur uske saare slots delete ho jaayenge. Sure?'))return;
+  showLoading(true,'Deleting...');
+  try{
+    var r=await sb.from('weeks').delete().eq('id',week.id);
+    if(r.error)throw r.error;
+    S.currentWeekId='';
+    await loadPublicData(); renderCurrentView('admin'); toast('Week deleted!');
+  }catch(e){toast('Error: '+e.message,'err');}
+  showLoading(false);
+}
+function openNewWeekModal(){
+  var lastWeek=S.weeks[S.weeks.length-1];
+  if(lastWeek){
+    var ns=new Date(lastWeek.week_end); ns.setDate(ns.getDate()+1);
+    var ne=new Date(ns); ne.setDate(ne.getDate()+6);
+    var fmt=function(d){return d.toISOString().slice(0,10);};
+    document.getElementById('nw-start').value=fmt(ns);
+    document.getElementById('nw-end').value=fmt(ne);
+    var o={day:'numeric',month:'short',year:'2-digit'};
+    document.getElementById('nw-label').value=ns.toLocaleDateString('en-IN',o)+'-'+ne.toLocaleDateString('en-IN',o);
+  }
+  document.getElementById('nw-msg').innerHTML='';
+  populateWeekSelectors();
+  openModal('new-week-modal');
+}
+async function createNewWeek(){
+  var startDate=document.getElementById('nw-start').value;
+  var endDate=document.getElementById('nw-end').value;
+  var label=document.getElementById('nw-label').value.trim();
+  var copyMode=document.querySelector('[name=nw-copy]:checked');
+  copyMode=copyMode?copyMode.value:'blank';
+  var copyFromId=document.getElementById('nw-copy-week').value;
+  if(!startDate||!endDate||!label){
+    document.getElementById('nw-msg').innerHTML='<div class="msg msg-err">Sab fields zaroori hain</div>';return;
+  }
+  showLoading(true,'Creating week...');
+  try{
+    var weekId='week_'+startDate.replace(/-/g,'_');
+    var wr=await sb.from('weeks').insert({id:weekId,label:label,week_start:startDate,week_end:endDate,status:'draft'});
+    if(wr.error)throw new Error(wr.error.message);
+    if(copyMode==='copy'&&copyFromId){
+      var srcSlots=S.slots.filter(function(sl){return sl.week_id===copyFromId;});
+      if(srcSlots.length){
+        var newSlots=srcSlots.map(function(sl){var n=Object.assign({},sl);delete n.id;n.week_id=weekId;return n;});
+        var CHUNK=50;
+        for(var i=0;i<newSlots.length;i+=CHUNK){
+          var sr=await sb.from('timetable_slots').insert(newSlots.slice(i,i+CHUNK));
+          if(sr.error)throw new Error('Slots: '+sr.error.message);
+        }
+        toast('Week created with '+srcSlots.length+' slots copied!');
+      } else toast('Week created (no slots to copy)');
+    } else toast('New blank week created as Draft!');
+    S.currentWeekId=weekId;
+    await loadPublicData(); closeModal('new-week-modal'); renderCurrentView('admin');
+  }catch(e){document.getElementById('nw-msg').innerHTML='<div class="msg msg-err">'+e.message+'</div>';}
+  showLoading(false);
+}
+
+// ── SLOT MODAL ──
+function initSlotModal(){
+  var wrap=document.getElementById('sm-days-primary'); if(!wrap)return;
+  wrap.innerHTML='';
+  DAYS.forEach(function(d){
+    var b=document.createElement('span'); b.className='day-pill'; b.textContent=d; b.dataset.day=d;
+    b.onclick=function(){wrap.querySelectorAll('.day-pill').forEach(function(x){x.classList.remove('on');});b.classList.add('on');updateCopyPreview();};
+    wrap.appendChild(b);
+  });
+  makeDays('sm-copy-days');
+  document.querySelectorAll('#sm-copy-days .day-pill').forEach(function(p){
+    p.onclick=function(){p.classList.toggle('on');updateCopyPreview();};
+  });
+  enforceDifferentTeachers();
+}
+function getSmDay(){var on=document.querySelector('#sm-days-primary .day-pill.on');return on?on.dataset.day:'';}
+function setSmDay(day){document.querySelectorAll('#sm-days-primary .day-pill').forEach(function(b){b.classList.toggle('on',b.dataset.day===day);});}
+function toggleCoTeach(){document.getElementById('sm-coteach-wrap').style.display=document.getElementById('sm-coteach').checked?'block':'none';}
+function toggleCopyDays(){document.getElementById('sm-copy-wrap').style.display=document.getElementById('sm-copy').checked?'block':'none';updateCopyPreview();}
+function updateCopyPreview(){
+  var primary=getSmDay(); var copyDays=getDays('sm-copy-days');
+  var all=[primary].concat(copyDays.filter(function(d){return d!==primary;})).filter(Boolean);
+  var el=document.getElementById('sm-copy-preview');
+  if(el)el.textContent=all.length>1?'Will create on: '+all.join(', '):'';
+}
+function resetSlotModal(){
+  document.getElementById('sm-slot-id').value='';
+  document.getElementById('sm-del-btn').style.display='none';
+  document.getElementById('sm-coteach').checked=false;
+  document.getElementById('sm-coteach-wrap').style.display='none';
+  document.getElementById('sm-copy').checked=false;
+  document.getElementById('sm-copy-wrap').style.display='none';
+  document.getElementById('sm-conflict-msg').innerHTML='';
+  document.querySelectorAll('#sm-days-primary .day-pill').forEach(function(p){p.classList.remove('on');});
+  document.querySelectorAll('#sm-copy-days .day-pill').forEach(function(p){p.classList.remove('on');});
+  var t=document.getElementById('sm-coteach-wrap'); if(t)t.style.display='none';
+  var t2=document.getElementById('sm-teacher2'); if(t2)t2.value='';
+  document.getElementById('sm-notes').value='';
+  document.getElementById('sm-subject-custom-wrap').style.display='none';
+  document.getElementById('sm-subject-custom').value='';
+}
+function populateSlotBatch(batchId){
+  var sel=document.getElementById('sm-batch');
+  sel.innerHTML='<option value="">-- Select Batch --</option>'+S.batches.map(function(b){return '<option value="'+b.id+'"'+(b.id===batchId?' selected':'')+'>'+b.name+'</option>';}).join('');
+  onSmBatch();
+}
+function onSmBatch(){
+  var bId=document.getElementById('sm-batch').value;
+  var batch=S.batches.find(function(b){return b.id===bId;});
+  var subSel=document.getElementById('sm-subject'); var tSel=document.getElementById('sm-teacher'); var t2Sel=document.getElementById('sm-teacher2');
+  subSel.innerHTML='<option value="">--</option>';
+  if(batch)(batch.subjects||[]).forEach(function(s){var o=document.createElement('option');o.value=s.name;o.textContent=s.name;subSel.appendChild(o);});
+  getKnownSubjects().forEach(function(s){if(![...subSel.options].some(function(o){return o.value===s;})){var o=document.createElement('option');o.value=s;o.textContent=s;subSel.appendChild(o);}});
+  var oNew=document.createElement('option'); oNew.value='__new__'; oNew.textContent='✏ Enter new…'; subSel.appendChild(oNew);
+  var facOpts='<option value="">--</option>'+S.faculty.map(function(f){return '<option value="'+f.id+'">'+f.name+' ('+f.init+')</option>';}).join('');
+  tSel.innerHTML=facOpts; if(t2Sel)t2Sel.innerHTML='<option value="">-- None --</option>'+S.faculty.map(function(f){return '<option value="'+f.id+'">'+f.name+' ('+f.init+')</option>';}).join('');
+}
+function onSmSubject(){
+  var subj=document.getElementById('sm-subject').value;
+  var bId=document.getElementById('sm-batch').value;
+  var batch=S.batches.find(function(b){return b.id===bId;});
+  if(!batch)return;
+  var s=batch.subjects&&batch.subjects.find(function(x){return x.name===subj;});
+  if(s&&s.teacherId)document.getElementById('sm-teacher').value=s.teacherId;
+}
+function openAddSlot(day,time,batchId){
+  document.getElementById('slot-modal-title').innerHTML='<i class="ti ti-calendar-plus" style="color:var(--accent);margin-right:6px"></i>Add Slot';
+  resetSlotModal();
+  if(day)setSmDay(day);
+  document.getElementById('sm-start').value=time||'09:00';
+  document.getElementById('sm-end').value=time?fromMin(toMin(time)+90):'10:30';
+  populateSlotBatch(batchId||'');
+  openModal('slot-modal');
+}
+function openEditSlot(id){
+  var sl=S.slots.find(function(s){return s.id===id;}); if(!sl)return;
+  document.getElementById('slot-modal-title').innerHTML='<i class="ti ti-pencil" style="color:var(--accent);margin-right:6px"></i>Edit Slot';
+  resetSlotModal();
+  document.getElementById('sm-slot-id').value=id;
+  document.getElementById('sm-del-btn').style.display='flex';
+  setSmDay(sl.day);
+  document.getElementById('sm-start').value=sl.start_time;
+  document.getElementById('sm-end').value=sl.end_time;
+  populateSlotBatch(sl.batch_id);
+  document.getElementById('sm-notes').value=sl.notes||'';
+  setTimeout(function(){
+    var subSel=document.getElementById('sm-subject');
+    if([...subSel.options].some(function(o){return o.value===sl.subject;})){
+      subSel.value=sl.subject;
+      document.getElementById('sm-subject-custom-wrap').style.display='none';
+    } else {
+      subSel.value='__new__';
+      document.getElementById('sm-subject-custom-wrap').style.display='block';
+      document.getElementById('sm-subject-custom').value=sl.subject;
+    }
+    var fac=S.faculty.find(function(f){return f.init===sl.teacher_init;});
+    if(fac)document.getElementById('sm-teacher').value=fac.id;
+    var coSl=S.slots.find(function(s){return s.id!==id&&s.day===sl.day&&s.start_time===sl.start_time&&s.batch_name===sl.batch_name&&s.subject===sl.subject;});
+    if(coSl){
+      document.getElementById('sm-coteach').checked=true; document.getElementById('sm-coteach-wrap').style.display='block';
+      var fac2=S.faculty.find(function(f){return f.init===coSl.teacher_init;});
+      setTimeout(function(){if(fac2)document.getElementById('sm-teacher2').value=fac2.id;},50);
+    }
+  },50);
+  openModal('slot-modal');
+}
+async function saveSlot(){
+  const mainTeacher=document.getElementById('sm-teacher')?.value||'';
+  const coTeacher=document.getElementById('sm-coteach').checked ? (document.getElementById('sm-teacher2')?.value||'') : '';
+
+  if(mainTeacher && coTeacher && mainTeacher===coTeacher){
+    alert('Main faculty and co-faculty cannot be same');
+    return;
+  }
+
+  var slotId=document.getElementById('sm-slot-id').value;
+  var day=getSmDay(); var bId=document.getElementById('sm-batch').value;
+  var start=document.getElementById('sm-start').value; var end=document.getElementById('sm-end').value;
+  var subjectSel=document.getElementById('sm-subject').value;
+  var subject=subjectSel==='__new__'?document.getElementById('sm-subject-custom').value.trim():subjectSel;
+  var tId=document.getElementById('sm-teacher').value;
+  var notes=document.getElementById('sm-notes').value.trim();
+  if(!day){toast('Day select karein','err');return;}
+  if(!bId||!start||!end||!subject){toast('Batch, time aur subject zaroori hain','err');return;}
+  if(start>=end){toast('End time baad honi chahiye','err');return;}
+  var batch=S.batches.find(function(b){return b.id===bId;});
+  var fac=S.faculty.find(function(f){return f.id===tId;});
+  var fac2Id=document.getElementById('sm-coteach').checked?(document.getElementById('sm-teacher2')||{value:''}).value:'';
+  var fac2=fac2Id?S.faculty.find(function(f){return f.id===fac2Id;}):null;
+  var copyEnabled=document.getElementById('sm-copy').checked;
+  var copyDays=copyEnabled?getDays('sm-copy-days'):[];
+  var allDays=[day].concat(copyDays.filter(function(d){return d!==day;}));
+  var wId=S.currentWeekId||'';
+  showLoading(true,'Saving slot...');
+  try{
+    if(slotId){
+      var old=S.slots.find(function(s){return s.id===slotId;});
+      if(old){
+        await sb.from('timetable_slots').delete()
+          .eq('day',old.day)
+          .eq('start_time',old.start_time)
+          .eq('batch_id',old.batch_id)
+          .eq('week_id',old.week_id);
+      }
+    }
+    for(var d of allDays){
+      await sb.from('timetable_slots').delete()
+        .eq('day',d)
+        .eq('start_time',start)
+        .eq('batch_id',bId)
+        .eq('week_id',wId);
+    }
+    var newSlots=[];
+    allDays.forEach(function(d){
+      newSlots.push({day:d,start_time:start,end_time:end,batch_id:bId,batch_name:(batch||{}).name||'',batch_code:(batch||{}).code||'',subject:subject,teacher_init:(fac||{}).init||'',teacher_name:(fac||{}).name||'',notes:notes,week_id:wId});
+      if(fac2)newSlots.push({day:d,start_time:start,end_time:end,batch_id:bId,batch_name:(batch||{}).name||'',batch_code:(batch||{}).code||'',subject:subject,teacher_init:fac2.init,teacher_name:fac2.name,notes:notes,week_id:wId});
+    });
+    for(var i=0;i<newSlots.length;i++){await sb.from('timetable_slots').insert(newSlots[i]);}
+    await loadPublicData(); closeModal('slot-modal'); renderCurrentView('admin');
+    toast(allDays.length>1?'Slot saved to '+allDays.length+' days!':'Slot saved!');
+  }catch(e){toast('Error: '+e.message,'err');}
+  showLoading(false);
+}
+async function deleteSlot(){
+  var id=document.getElementById('sm-slot-id').value; if(!id||!confirm('Delete this slot?'))return;
+  showLoading(true);
+  try{
+    var sl=S.slots.find(function(s){return s.id===id;});
+    if(sl){
+      await sb.from('timetable_slots').delete()
+        .eq('day',sl.day)
+        .eq('start_time',sl.start_time)
+        .eq('batch_id',sl.batch_id)
+        .eq('week_id',sl.week_id);
+    }
+    await loadPublicData(); closeModal('slot-modal'); renderCurrentView('admin'); toast('Slot deleted');
+  }catch(e){toast('Error: '+e.message,'err');}
+  showLoading(false);
+}
+
+// ── SHARE LINKS ──
+function shareFromEl(el){openShareModal(el.dataset.type,el.dataset.val,el.dataset.label);}
+function notifyFromEl(el){openFacultyNotifyModal(el.dataset.init);}
+function applyURLParams(){
+  var params=new URLSearchParams(window.location.search);
+  var batchId=params.get('batch'); var facInit=params.get('faculty');
+  var division=params.get('division'); var centre=params.get('centre');
+  var weekId=params.get('week');
+  if(weekId&&S.weeks.find(function(w){return w.id===weekId;}))S.currentWeekId=weekId;
+  if(batchId){S.filterBatch=batchId;S.currentView='batch';}
+  if(facInit){S.filterFac=facInit;S.currentView='faculty';}
+  if(division)S.filterDiv=division;
+  if(centre)S.filterCen=centre;
+  if(batchId||facInit||division||centre){
+    var batch=S.batches.find(function(b){return b.id===batchId;}); var fac=S.faculty.find(function(f){return f.init===facInit;});
+    var label=batch?batch.name:fac?fac.name+' ('+fac.init+')':[(division||''),(centre||'')].filter(Boolean).join(' - ');
+    setTimeout(function(){var bar=document.getElementById('shared-view-bar');if(bar){bar.style.display='flex';bar.querySelector('.shared-label').textContent=label;}},100);
+  }
+}
+function makeShareURL(type,value){
+  var base=window.location.origin+window.location.pathname;
+  var params=new URLSearchParams();
+  params.set(type,value);
+  if(S.currentWeekId)params.set('week',S.currentWeekId);
+  return base+'?'+params.toString();
+}
+function openShareModal(type,value,label){
+  var url=makeShareURL(type,value);
+  document.getElementById('share-url-input').value=url;
+  document.getElementById('share-modal-label').textContent=label;
+  var msg=encodeURIComponent('Timetable dekhein - '+label+': '+url);
+  document.getElementById('share-whatsapp-btn').href='https://wa.me/?text='+msg;
+  openModal('share-modal');
+}
+function clearSharedView(){
+  S.filterBatch='';S.filterFac='';S.filterDiv='';S.filterCen='';
+  var bar=document.getElementById('shared-view-bar');if(bar)bar.style.display='none';
+  ['v-filter-div','v-filter-cen','v-filter-day','v-filter-fac','v-filter-batch'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+  window.history.replaceState({},'',window.location.pathname);
+  renderCurrentView('viewer');
+}
+
+// ── WHATSAPP NOTIFICATIONS ──
+function generateWhatsAppMessage(weekId){
+  var week=S.weeks.find(function(w){return w.id===weekId;}); if(!week)return'';
+  var slots=S.slots.filter(function(sl){return sl.week_id===weekId;});
+  var msg='*Timetable Update*\n*Week: '+week.label+'*\n'+window.location.origin+window.location.pathname+'\n\n';
+  var divisions=[...new Set(S.batches.map(function(b){return b.division;}).filter(Boolean))];
+  divisions.forEach(function(div){
+    var divBatches=S.batches.filter(function(b){return b.division===div;});
+    var divSlots=slots.filter(function(sl){return divBatches.some(function(b){return b.id===sl.batch_id;});});
+    if(!divSlots.length)return;
+    msg+='*'+div+'*\n';
+    divBatches.forEach(function(b){
+      var bs=divSlots.filter(function(sl){return sl.batch_id===b.id;});
+      if(!bs.length)return;
+      msg+='  '+b.name+' ('+b.code+')\n';
+      DAYS.forEach(function(d){
+        var ds=bs.filter(function(sl){return sl.day===d;});
+        if(!ds.length)return;
+        var seen={}; var uniq=ds.filter(function(sl){var k=sl.start_time+'|'+sl.subject;if(seen[k])return false;seen[k]=true;return true;});
+        msg+='    '+d+': '+uniq.map(function(sl){return sl.subject+'('+sl.teacher_init+') '+sl.start_time+'-'+sl.end_time;}).join(', ')+'\n';
+      });
+    });
+    msg+='\n';
+  });
+  return msg;
+}
+function generateFacultyWhatsApp(facInit,weekId){
+  var week=S.weeks.find(function(w){return w.id===weekId;})||S.weeks[S.weeks.length-1];
+  var fac=S.faculty.find(function(f){return f.init===facInit;});
+  if(!fac||!week)return'';
+  var slots=S.slots.filter(function(sl){return sl.week_id===week.id&&sl.teacher_init===facInit;});
+  var msg='*Your Timetable - '+week.label+'*\n*'+fac.name+' ('+fac.init+')*\n\n';
+  var total=0;
+  DAYS.forEach(function(d){
+    var ds=slots.filter(function(sl){return sl.day===d;}); if(!ds.length)return;
+    var seen={}; var uniq=ds.filter(function(sl){var k=sl.start_time+'|'+sl.batch_name;if(seen[k])return false;seen[k]=true;return true;});
+    var dm=uniq.reduce(function(s,sl){return s+(toMin(sl.end_time)-toMin(sl.start_time));},0); total+=dm;
+    msg+='*'+d+'* ('+(dm/60).toFixed(1)+'h)\n';
+    uniq.forEach(function(sl){msg+='  '+sl.start_time+'-'+sl.end_time+' | '+sl.subject+' | '+sl.batch_name+' | Room '+sl.batch_code+'\n';});
+  });
+  msg+='\nTotal: '+(total/60).toFixed(1)+' hrs/week\n'+window.location.origin+window.location.pathname+'?faculty='+facInit;
+  return msg;
+}
+function openNotifyModal(weekId){
+  var msg=generateWhatsAppMessage(weekId||S.currentWeekId);
+  document.getElementById('notify-msg-text').value=msg;
+  document.getElementById('notify-wa-btn').href='https://wa.me/?text='+encodeURIComponent(msg);
+  openModal('notify-modal');
+}
+function openFacultyNotifyModal(facInit){
+  var weekId=S.currentWeekId||(S.weeks[S.weeks.length-1]||{}).id||'';
+  var msg=generateFacultyWhatsApp(facInit,weekId);
+  document.getElementById('notify-msg-text').value=msg;
+  document.getElementById('notify-wa-btn').href='https://wa.me/?text='+encodeURIComponent(msg);
+  openModal('notify-modal');
+}
+
+// ── EXCEL / PRINT ──
+function downloadExcel(){
+  var slots=S.slots; if(!slots.length){toast('No slots to export','err');return;}
+  var wb=XLSX.utils.book_new();
+  var hdr=['Day','Start','End','Batch','Division','Centre','Room','Subject','Teacher','Week'];
+  var rows=[hdr].concat(slots.map(function(s){var b=S.batches.find(function(x){return x.id===s.batch_id;});var w=S.weeks.find(function(x){return x.id===s.week_id;});return[s.day,s.start_time,s.end_time,s.batch_name,(b||{}).division||'',(b||{}).centre||'',s.batch_code,s.subject,s.teacher_name,(w||{}).label||''];}));
+  var ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:6},{wch:7},{wch:7},{wch:28},{wch:12},{wch:12},{wch:10},{wch:14},{wch:18},{wch:15}];
+  XLSX.utils.book_append_sheet(wb,ws,'Timetable');
+  XLSX.writeFile(wb,'coaching_timetable_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  toast('Excel downloaded!');
+}
+function downloadPDF(){
+  var slots=getFilteredSlots(); if(!slots.length){toast('No slots','err');return;}
+  var WD=['Mon','Tue','Wed','Thu','Fri','Sat'];
+  var activeDays=WD.filter(function(d){return slots.some(function(s){return s.day===d;});});
+  var showDays=activeDays.length?activeDays:WD;
+  var allTimes=[...new Set(slots.map(function(s){return s.start_time;}))].sort();
+  var table='<table><thead><tr><th>Time</th>'+showDays.map(function(d){return '<th>'+d+'</th>';}).join('')+'</tr></thead><tbody>';
+  allTimes.forEach(function(t){
+    table+='<tr><td class="tc">'+t+'</td>';
+    showDays.forEach(function(d){
+      var here=slots.filter(function(s){return s.day===d&&s.start_time===t;});
+      var grouped={}; here.forEach(function(sl){var k=sl.batch_name+'|'+sl.subject;if(!grouped[k])grouped[k]=sl;});
+      table+='<td>'+Object.values(grouped).map(function(sl){return '<div style="background:#edfaf1;color:#166534;padding:5px 7px;border-radius:6px;margin-bottom:3px;font-size:10px"><b>'+sl.subject+'</b><br><span style="font-family:monospace;font-size:9px">'+sl.teacher_init+'</span><br><span style="font-size:9px;opacity:.7">'+sl.batch_name+'</span></div>';}).join('')+'</td>';
+    });
+    table+='</tr>';
+  });
+  table+='</tbody></table>';
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Timetable</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:sans-serif;padding:16px}h1{font-size:18px;margin-bottom:4px}.sub{font-size:11px;color:#666;margin-bottom:14px}.btn{display:inline-flex;align-items:center;gap:6px;background:#1d1d1f;color:#fff;border:none;padding:9px 18px;border-radius:8px;font-size:13px;cursor:pointer;margin-bottom:16px}table{width:100%;border-collapse:collapse}th{background:#f0ede6;padding:7px 9px;border:1px solid #ddd;font-size:9px;text-transform:uppercase;text-align:left}td{border:1px solid #ddd;padding:5px;vertical-align:top}.tc{background:#f7f4ef;font-family:monospace;font-size:9px;color:#777;min-width:55px}@media print{.btn{display:none}body{padding:6px}@page{margin:.7cm;size:A4 landscape}}</style></head><body><button class="btn" onclick="window.print()">Print / Save PDF</button><h1>Coaching Timetable</h1><div class="sub">'+new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'</div>'+table+'</body></html>';
+  var blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='timetable_print.html'; document.body.appendChild(a); a.click(); setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(a.href);},500);
+  toast('Print file downloaded!');
+}
+
+// ── IMPORT BANNER ──
+function showImportBanner(){
+  var banner=document.getElementById('import-banner');
+  if(banner){banner.style.display='block';banner.scrollIntoView({behavior:'smooth'});}
+  adminTab(0);
+}
+
+// ── UTILS ──
+function v(id){var el=document.getElementById(id);return el?el.value.trim():'';}
+function toast(msg,type){var el=document.getElementById('toast');el.textContent=msg;el.style.background=(type==='err'?'var(--red)':type==='info'?'var(--accent)':'var(--ink)');el.classList.add('show');setTimeout(function(){el.classList.remove('show');},3000);}
+function showMsg(id,msg,type){var el=document.getElementById(id);if(!el)return;el.innerHTML='<div class="msg msg-'+(type||'ok')+'">'+msg+'</div>';}
+function openModal(id){var el=document.getElementById(id);if(el)el.classList.add('open');}
+function closeModal(id){var el=document.getElementById(id);if(el)el.classList.remove('open');}
+function showLoading(on,msg){var el=document.getElementById('loading-overlay');if(el){el.classList.toggle('hidden',!on);if(on){var sp=el.querySelector('span');if(sp)sp.textContent=msg||'Loading...';}}}
+document.querySelectorAll('.modal-bg').forEach(function(bg){bg.addEventListener('click',function(e){if(e.target===bg)bg.classList.remove('open');});});
+
+// ── PWA ──
+(function(){
+  var manifest={name:'Coaching Timetable',short_name:'Timetable',start_url:window.location.pathname,display:'standalone',background_color:'#f5f5f7',theme_color:'#1d1d1f',icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231d1d1f'/%3E%3Ctext y='.9em' font-size='70' x='15'%3E%F0%9F%93%85%3C/text%3E%3C/svg%3E",sizes:'512x512',type:'image/svg+xml'}]};
+  var blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  var murl=URL.createObjectURL(blob);
+  var mel=document.getElementById('pwa-manifest'); if(mel)mel.href=murl;
+  if('serviceWorker' in navigator){
+    var swCode='const CACHE="tt-v1";self.addEventListener("install",function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.add(location.pathname);}));});self.addEventListener("fetch",function(e){if(e.request.url.indexOf("supabase.co")>-1)return;e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request);}));});';
+    var swBlob=new Blob([swCode],{type:'application/javascript'});
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function(){});
+  }
+  var deferredPrompt=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;var btn=document.getElementById('pwa-install-btn');if(btn)btn.style.display='flex';});
+  window.installPWA=function(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(function(){deferredPrompt=null;});}else{toast('Browser menu se "Add to Home Screen" use karein','info');}};
+})();
+
+// ── SEED DATA ──
+async function seedDatabase(){
+  var btn=document.getElementById('seed-btn');
+  if(btn){btn.disabled=true;btn.innerHTML='<i class="ti ti-loader spin"></i> Importing...';}
+  showMsg('seed-msg','Importing data... Please wait (10-20 seconds)','info');
+  try{
+    var WD=['Mon','Tue','Wed','Thu','Fri','Sat'];
+    var WDA=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    var faculty=[
+      {id:'f_ra',name:'Ritesh Agarwal',init:'RA',subject:'Physics',color:0,availability:[{days:WD,from:'04:00',to:'22:00'}]},
+      {id:'f_ds',name:'Durrani Sir',init:'DS',subject:'Zoology',color:7,availability:[{days:WDA,from:'04:00',to:'22:00'}]},
+      {id:'f_ik',name:'Irshad Khan',init:'IK',subject:'Chemistry',color:3,availability:[{days:WDA,from:'04:00',to:'22:00'}]},
+      {id:'f_rp',name:'Rakesh Parashar',init:'RP',subject:'Botany',color:13,availability:[{days:WD,from:'04:00',to:'22:00'}]},
+      {id:'f_ss',name:'Sahbaz Soofi',init:'SS',subject:'Physics',color:2,availability:[{days:WD,from:'08:00',to:'22:00'}]},
+      {id:'f_nk',name:'NK Sir',init:'NK',subject:'Physics',color:4,availability:[{days:WD,from:'04:00',to:'22:00'}]},
+      {id:'f_hm',name:'HM Sir',init:'HM',subject:'Chemistry',color:5,availability:[{days:WD,from:'04:00',to:'22:00'}]},
+      {id:'f_msv',name:'MSV Sir',init:'MSV',subject:'Maths',color:8,availability:[{days:WD,from:'04:00',to:'22:00'}]},
+      {id:'f_db',name:'DB Sir',init:'DB',subject:'Physics',color:6,availability:[{days:WD,from:'04:00',to:'22:00'}]},
+      {id:'f_hv',name:'HV Sir',init:'HV',subject:'Chemistry',color:9,availability:[{days:WDA,from:'04:00',to:'22:00'}]},
+      {id:'f_vp',name:'VP Sir',init:'VP',subject:'Physics',color:10,availability:[{days:WDA,from:'04:00',to:'22:00'}]},
+      {id:'f_rr',name:'RR Sir',init:'RR',subject:'Biology',color:11,availability:[{days:WDA,from:'04:00',to:'22:00'}]},
+      {id:'f_ar',name:'AR Sir',init:'AR',subject:'SST',color:12,availability:[{days:WDA,from:'04:00',to:'22:00'}]},
+      {id:'f_bb',name:'BB Sir',init:'BB',subject:'Biology',color:14,availability:[{days:WD,from:'04:00',to:'22:00'}]},
+      {id:'f_na',name:'NA Sir',init:'NA',subject:'Physics',color:1,availability:[{days:WD,from:'04:00',to:'22:00'}]},
+    ];
+    var fr=await sb.from('faculty').upsert(faculty); if(fr.error)throw new Error('Faculty: '+fr.error.message);
+    var fi=function(init){var f=faculty.find(function(x){return x.init===init;});return f?f.id:'';};
+    var batches=[
+      {id:'b1',name:'Class 12th ZEAL (NEET)',code:'D-1 (103)',division:'Durrani',centre:'MP Nagar',duration:90,lpw:8,break_min:15,days:['Mon','Tue','Wed','Thu','Fri'],start_time:'10:00',end_time:'15:30',subjects:[{name:'Physics',lpw:5,teacherId:fi('SS')},{name:'Zoology',lpw:3,teacherId:fi('DS')}]},
+      {id:'b2',name:'Dropper Challenger (NEET)',code:'D-3 (201)',division:'Durrani',centre:'MP Nagar',duration:90,lpw:12,break_min:15,days:['Mon','Tue','Wed','Thu','Fri','Sat'],start_time:'10:00',end_time:'15:30',subjects:[{name:'Zoology',lpw:4,teacherId:fi('DS')},{name:'Botany',lpw:2,teacherId:fi('RP')},{name:'Physics',lpw:4,teacherId:fi('NK')},{name:'Chemistry',lpw:1,teacherId:fi('IK')},{name:'Practice Session',lpw:1,teacherId:''}]},
+      {id:'b3',name:'Class 11th Durrani (NEET)',code:'D-3 (301)',division:'Durrani',centre:'MP Nagar',duration:90,lpw:12,break_min:10,days:['Mon','Tue','Wed','Thu','Fri','Sat'],start_time:'16:15',end_time:'21:00',subjects:[{name:'Zoology',lpw:2,teacherId:fi('DS')},{name:'Physics',lpw:4,teacherId:fi('NK')},{name:'Chemistry',lpw:2,teacherId:fi('HM')},{name:'Botany',lpw:2,teacherId:fi('RP')},{name:'Recovery',lpw:2,teacherId:''}]},
+      {id:'b4',name:'Class 12th Durrani (NEET)',code:'D-3 (201)',division:'Durrani',centre:'MP Nagar',duration:90,lpw:10,break_min:10,days:['Mon','Tue','Wed','Thu','Fri'],start_time:'16:15',end_time:'21:00',subjects:[{name:'Physics',lpw:3,teacherId:fi('RA')},{name:'Zoology',lpw:3,teacherId:fi('DS')},{name:'Chemistry',lpw:2,teacherId:fi('HM')},{name:'Botany',lpw:2,teacherId:fi('RP')}]},
+      {id:'b5',name:'Class 11th Durrani (NEET)',code:'Ko-(101)',division:'Durrani',centre:'Kohefiza',duration:90,lpw:6,break_min:10,days:['Mon','Wed','Fri','Sat'],start_time:'16:15',end_time:'21:00',subjects:[{name:'Botany',lpw:2,teacherId:fi('RP')},{name:'Physics',lpw:2,teacherId:fi('SS')},{name:'Zoology',lpw:2,teacherId:fi('DS')}]},
+      {id:'b6',name:'Class 12th Durrani (NEET)',code:'Ko-(102)',division:'Durrani',centre:'Kohefiza',duration:90,lpw:8,break_min:10,days:['Mon','Wed','Fri','Sat','Sun'],start_time:'16:15',end_time:'21:00',subjects:[{name:'Physics',lpw:2,teacherId:fi('NA')},{name:'Botany',lpw:2,teacherId:fi('RP')},{name:'Zoology',lpw:3,teacherId:fi('DS')},{name:'Chemistry',lpw:2,teacherId:fi('IK')}]},
+      {id:'b7',name:'Class 11th Olympians (IIT JEE)',code:'D-1 (103)',division:'Olympians',centre:'MP Nagar',duration:90,lpw:10,break_min:10,days:['Mon','Tue','Wed','Thu','Fri','Sat'],start_time:'16:15',end_time:'21:00',subjects:[{name:'Chemistry',lpw:2,teacherId:fi('HM')},{name:'Maths',lpw:3,teacherId:fi('MSV')},{name:'Physics',lpw:4,teacherId:fi('DB')},{name:'Recovery',lpw:1,teacherId:''}]},
+      {id:'b8',name:'Class 12th Olympians (IIT JEE)',code:'D-1 (101)',division:'Olympians',centre:'MP Nagar',duration:90,lpw:10,break_min:10,days:['Mon','Tue','Wed','Thu','Fri','Sat'],start_time:'16:15',end_time:'21:00',subjects:[{name:'Chemistry',lpw:2,teacherId:fi('HM')},{name:'Maths',lpw:3,teacherId:fi('MSV')},{name:'Physics',lpw:4,teacherId:fi('DB')},{name:'Practice Session',lpw:1,teacherId:''}]},
+      {id:'b9',name:'Class 9th Invictus (Kohefiza)',code:'Ko-(102)',division:'Olympians',centre:'Kohefiza',duration:80,lpw:4,break_min:10,days:['Tue','Thu','Sun'],start_time:'08:15',end_time:'22:00',subjects:[{name:'Physics',lpw:1,teacherId:fi('VP')},{name:'Chemistry',lpw:1,teacherId:fi('HV')},{name:'Biology',lpw:1,teacherId:fi('RR')},{name:'Maths',lpw:1,teacherId:fi('IK')}]},
+      {id:'b10',name:'Class 10th Invictus (Kohefiza)',code:'Ko-(101)',division:'Olympians',centre:'Kohefiza',duration:80,lpw:4,break_min:10,days:['Tue','Thu','Sun'],start_time:'08:15',end_time:'22:00',subjects:[{name:'Chemistry',lpw:1,teacherId:fi('HV')},{name:'Physics',lpw:1,teacherId:fi('VP')},{name:'SST',lpw:1,teacherId:fi('AR')},{name:'Biology',lpw:1,teacherId:fi('RR')}]},
+      {id:'b11',name:'Class 9th Invictus (Mp Nagar)',code:'D-1 (204)',division:'Invictus',centre:'MP Nagar',duration:75,lpw:16,break_min:5,days:['Mon','Tue','Wed','Thu','Fri','Sat'],start_time:'10:15',end_time:'15:50',subjects:[{name:'Chemistry',lpw:4,teacherId:fi('HV')},{name:'Physics',lpw:4,teacherId:fi('VP')},{name:'Biology',lpw:4,teacherId:fi('BB')},{name:'SST',lpw:3,teacherId:fi('AR')},{name:'Maths',lpw:1,teacherId:fi('IK')}]},
+      {id:'b12',name:'Class 10th Invictus (Mp Nagar)',code:'D-1 (203)',division:'Invictus',centre:'MP Nagar',duration:75,lpw:16,break_min:5,days:['Mon','Tue','Wed','Thu','Fri','Sat'],start_time:'10:15',end_time:'15:50',subjects:[{name:'Physics',lpw:4,teacherId:fi('VP')},{name:'Chemistry',lpw:4,teacherId:fi('HV')},{name:'SST',lpw:4,teacherId:fi('AR')},{name:'Biology',lpw:3,teacherId:fi('BB')},{name:'Maths',lpw:1,teacherId:fi('IK')}]},
+    ];
+    var br=await sb.from('batches').upsert(batches); if(br.error)throw new Error('Batches: '+br.error.message);
+    var slots=[];
+    var defaultWeekId='week_2026_05_18';
+    await sb.from('weeks').upsert({id:defaultWeekId,label:'18-24 May 2026',week_start:'2026-05-18',week_end:'2026-05-24',status:'live'});
+    function s(day,st,et,bid,bn,bc,subject,ti,ti2){
+      var fac=faculty.find(function(f){return f.init===ti;}); var fac2=ti2?faculty.find(function(f){return f.init===ti2;}):null;
+      var base={day:day,start_time:st,end_time:et,batch_id:bid,batch_name:bn,batch_code:bc,subject:subject,teacher_init:ti||'',teacher_name:(fac||{}).name||'',week_id:defaultWeekId};
+      slots.push(base);
+      if(fac2)slots.push(Object.assign({},base,{teacher_init:fac2.init,teacher_name:fac2.name}));
+    }
+    ['Mon','Tue','Wed'].forEach(function(d){s(d,'10:15','11:45','b1','Class 12th ZEAL (NEET)','D-1 (103)','Physics','SS');s(d,'12:00','13:30','b1','Class 12th ZEAL (NEET)','D-1 (103)','Zoology','DS');s(d,'14:00','15:30','b1','Class 12th ZEAL (NEET)','D-1 (103)','Practice Session','');});
+    s('Thu','10:15','11:45','b1','Class 12th ZEAL (NEET)','D-1 (103)','Physics','SS');s('Thu','12:00','13:30','b1','Class 12th ZEAL (NEET)','D-1 (103)','Practice Session','');
+    s('Fri','10:15','11:45','b1','Class 12th ZEAL (NEET)','D-1 (103)','Physics','SS');s('Fri','12:00','13:30','b1','Class 12th ZEAL (NEET)','D-1 (103)','Practice Session','');
+    s('Mon','10:15','11:45','b2','Dropper Challenger (NEET)','D-3 (201)','Zoology','DS');s('Mon','12:00','13:30','b2','Dropper Challenger (NEET)','D-3 (201)','Botany','RP');s('Mon','14:00','15:30','b2','Dropper Challenger (NEET)','D-3 (201)','Practice Session','');
+    s('Tue','10:15','11:45','b2','Dropper Challenger (NEET)','D-3 (201)','Botany','RP');s('Tue','12:00','13:30','b2','Dropper Challenger (NEET)','D-3 (201)','Physics','NK');s('Tue','14:00','15:30','b2','Dropper Challenger (NEET)','D-3 (201)','Practice Session','');
+    s('Wed','10:15','11:45','b2','Dropper Challenger (NEET)','D-3 (201)','Zoology','DS');s('Wed','12:00','13:30','b2','Dropper Challenger (NEET)','D-3 (201)','Physics','NK');s('Wed','14:00','15:30','b2','Dropper Challenger (NEET)','D-3 (201)','Practice Session','');
+    s('Thu','10:15','11:45','b2','Dropper Challenger (NEET)','D-3 (201)','Zoology','DS');s('Thu','12:00','13:30','b2','Dropper Challenger (NEET)','D-3 (201)','Physics','NK');s('Thu','14:00','15:30','b2','Dropper Challenger (NEET)','D-3 (201)','Practice Session','');
+    s('Fri','10:15','11:45','b2','Dropper Challenger (NEET)','D-3 (201)','Zoology','DS');s('Fri','12:00','13:30','b2','Dropper Challenger (NEET)','D-3 (201)','Physics','NK');
+    s('Sat','10:15','11:45','b2','Dropper Challenger (NEET)','D-3 (201)','Chemistry','IK');s('Sat','12:00','13:30','b2','Dropper Challenger (NEET)','D-3 (201)','Physics','NK');s('Sat','14:00','15:30','b2','Dropper Challenger (NEET)','D-3 (201)','Practice Session','');
+    s('Mon','16:15','17:45','b3','Class 11th Durrani (NEET)','D-3 (301)','Zoology','DS');s('Mon','18:30','20:00','b3','Class 11th Durrani (NEET)','D-3 (301)','Chemistry','HM');
+    s('Tue','16:15','17:45','b3','Class 11th Durrani (NEET)','D-3 (301)','Physics','NK');s('Tue','18:30','20:00','b3','Class 11th Durrani (NEET)','D-3 (301)','Chemistry','HM');
+    s('Wed','16:15','17:45','b3','Class 11th Durrani (NEET)','D-3 (301)','Physics','NK');s('Wed','18:30','20:00','b3','Class 11th Durrani (NEET)','D-3 (301)','Zoology','DS');
+    s('Thu','16:15','17:45','b3','Class 11th Durrani (NEET)','D-3 (301)','Zoology','DS');s('Thu','18:30','20:00','b3','Class 11th Durrani (NEET)','D-3 (301)','Physics','NK');
+    s('Fri','16:15','17:45','b3','Class 11th Durrani (NEET)','D-3 (301)','Physics','NK');s('Fri','18:30','20:00','b3','Class 11th Durrani (NEET)','D-3 (301)','Botany','RP');
+    s('Sat','16:15','17:45','b3','Class 11th Durrani (NEET)','D-3 (301)','Botany','RP');s('Sat','18:30','20:00','b3','Class 11th Durrani (NEET)','D-3 (301)','Physics','NK');
+    s('Mon','16:15','17:45','b4','Class 12th Durrani (NEET)','D-3 (201)','Physics','RA');s('Mon','18:30','20:00','b4','Class 12th Durrani (NEET)','D-3 (201)','Zoology','DS');
+    s('Tue','16:15','17:45','b4','Class 12th Durrani (NEET)','D-3 (201)','Physics','RA');s('Tue','18:30','20:00','b4','Class 12th Durrani (NEET)','D-3 (201)','Zoology','DS');
+    s('Wed','16:15','17:45','b4','Class 12th Durrani (NEET)','D-3 (201)','Zoology','DS');s('Wed','18:30','20:00','b4','Class 12th Durrani (NEET)','D-3 (201)','Chemistry','HM');
+    s('Thu','16:15','17:45','b4','Class 12th Durrani (NEET)','D-3 (201)','Chemistry','HM');s('Thu','18:30','20:00','b4','Class 12th Durrani (NEET)','D-3 (201)','Botany','RP');
+    s('Fri','16:15','17:45','b4','Class 12th Durrani (NEET)','D-3 (201)','Botany','RP');s('Fri','18:30','20:00','b4','Class 12th Durrani (NEET)','D-3 (201)','Physics','RA');
+    s('Mon','16:15','17:45','b5','Class 11th Durrani (NEET)','Ko-(101)','Test','');s('Mon','18:30','20:00','b5','Class 11th Durrani (NEET)','Ko-(101)','Botany','RP');
+    s('Wed','16:15','17:45','b5','Class 11th Durrani (NEET)','Ko-(101)','Botany','RP');s('Wed','18:30','20:00','b5','Class 11th Durrani (NEET)','Ko-(101)','Physics','SS');
+    s('Fri','16:15','17:45','b5','Class 11th Durrani (NEET)','Ko-(101)','Physics','SS');s('Fri','18:30','20:00','b5','Class 11th Durrani (NEET)','Ko-(101)','Zoology','DS');
+    s('Sat','16:15','17:45','b5','Class 11th Durrani (NEET)','Ko-(101)','Physics','SS');s('Sat','18:30','20:00','b5','Class 11th Durrani (NEET)','Ko-(101)','Zoology','DS');
+    s('Mon','16:15','17:45','b6','Class 12th Durrani (NEET)','Ko-(102)','Botany','RP');s('Mon','18:30','20:00','b6','Class 12th Durrani (NEET)','Ko-(102)','Physics','NA');
+    s('Wed','16:15','17:45','b6','Class 12th Durrani (NEET)','Ko-(102)','Physics','NA');s('Wed','18:30','20:00','b6','Class 12th Durrani (NEET)','Ko-(102)','Botany','RP');
+    s('Fri','16:15','17:45','b6','Class 12th Durrani (NEET)','Ko-(102)','Zoology','DS');s('Fri','18:30','20:00','b6','Class 12th Durrani (NEET)','Ko-(102)','Physics','NA');
+    s('Sat','16:15','17:45','b6','Class 12th Durrani (NEET)','Ko-(102)','Zoology','DS');s('Sat','18:30','20:00','b6','Class 12th Durrani (NEET)','Ko-(102)','Chemistry','IK');
+    s('Sun','10:45','12:15','b6','Class 12th Durrani (NEET)','Ko-(102)','Zoology','DS');s('Sun','12:30','14:00','b6','Class 12th Durrani (NEET)','Ko-(102)','Chemistry','IK');
+    s('Mon','16:15','17:45','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Chemistry','HM');s('Mon','18:30','20:00','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Maths','MSV');
+    s('Tue','16:15','17:45','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Maths','MSV');
+    s('Wed','16:15','17:45','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Physics','DB');
+    slots.push({day:'Wed',start_time:'18:30',end_time:'20:00',batch_id:'b7',batch_name:'Class 11th Olympians (IIT JEE)',batch_code:'D-1 (103)',subject:'Physics',teacher_init:'DB',teacher_name:'DB Sir',week_id:defaultWeekId});
+    slots.push({day:'Wed',start_time:'18:30',end_time:'20:00',batch_id:'b7',batch_name:'Class 11th Olympians (IIT JEE)',batch_code:'D-1 (103)',subject:'Physics',teacher_init:'RA',teacher_name:'Ritesh Agarwal',week_id:defaultWeekId});
+    s('Thu','16:15','17:45','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Physics','DB');s('Thu','18:30','20:00','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Chemistry','HM');
+    s('Fri','16:15','17:45','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Maths','MSV');s('Fri','18:30','20:00','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Physics','DB');
+    s('Sat','16:15','17:45','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Maths','MSV');s('Sat','18:30','20:00','b7','Class 11th Olympians (IIT JEE)','D-1 (103)','Physics','DB');
+    s('Mon','16:15','17:45','b8','Class 12th Olympians (IIT JEE)','D-1 (101)','Maths','MSV');
+    slots.push({day:'Mon',start_time:'18:30',end_time:'20:00',batch_id:'b8',batch_name:'Class 12th Olympians (IIT JEE)',batch_code:'D-1 (101)',subject:'Physics',teacher_init:'DB',teacher_name:'DB Sir',week_id:defaultWeekId});
+    slots.push({day:'Mon',start_time:'18:30',end_time:'20:00',batch_id:'b8',batch_name:'Class 12th Olympians (IIT JEE)',batch_code:'D-1 (101)',subject:'Physics',teacher_init:'RA',teacher_name:'Ritesh Agarwal',week_id:defaultWeekId});
+    s('Tue','16:15','17:45','b8','Class 12th Olympians (IIT JEE)','D-1 (101)','Chemistry','HM');s('Tue','18:30','20:00','b8','Class 12th Olympians (IIT JEE)','D-1 (101)','Maths','MSV');
+    s('Wed','16:15','17:45','b8','Class 12th Olympians (IIT JEE)','D-1 (101)','Chemistry','HM');s('Wed','18:30','20:00','b8','Class 12th Olympians (IIT JEE)','D-1 (101)','Practice Session','');
+    s('Thu','16:15','17:45','b8','Class 12th Olympians (IIT JEE)','D-1 (101)','Maths','MSV');
+    slots.push({day:'Thu',start_time:'18:30',end_time:'20:00',batch_id:'b8',batch_name:'Class 12th Olympians (IIT JEE)',batch_code:'D-1 (101)',subject:'Physics',teacher_init:'DB',teacher_name:'DB Sir',week_id:defaultWeekId});
+    slots.push({day:'Thu',start_time:'18:30',end_time:'20:00',batch_id:'b8',batch_name:'Class 12th Olympians (IIT JEE)',batch_code:'D-1 (101)',subject:'Physics',teacher_init:'RA',teacher_name:'Ritesh Agarwal',week_id:defaultWeekId});
+    slots.push({day:'Fri',start_time:'16:15',end_time:'17:45',batch_id:'b8',batch_name:'Class 12th Olympians (IIT JEE)',batch_code:'D-1 (101)',subject:'Physics',teacher_init:'DB',teacher_name:'DB Sir',week_id:defaultWeekId});
+    slots.push({day:'Fri',start_time:'16:15',end_time:'17:45',batch_id:'b8',batch_name:'Class 12th Olympians (IIT JEE)',batch_code:'D-1 (101)',subject:'Physics',teacher_init:'RA',teacher_name:'Ritesh Agarwal',week_id:defaultWeekId});
+    s('Fri','18:30','20:00','b8','Class 12th Olympians (IIT JEE)','D-1 (101)','Maths','MSV');
+    slots.push({day:'Sat',start_time:'16:15',end_time:'17:45',batch_id:'b8',batch_name:'Class 12th Olympians (IIT JEE)',batch_code:'D-1 (101)',subject:'Physics',teacher_init:'DB',teacher_name:'DB Sir',week_id:defaultWeekId});
+    slots.push({day:'Sat',start_time:'16:15',end_time:'17:45',batch_id:'b8',batch_name:'Class 12th Olympians (IIT JEE)',batch_code:'D-1 (101)',subject:'Physics',teacher_init:'RA',teacher_name:'Ritesh Agarwal',week_id:defaultWeekId});
+    s('Sat','18:30','20:00','b8','Class 12th Olympians (IIT JEE)','D-1 (101)','Maths','MSV');
+    s('Tue','17:00','18:20','b9','Class 9th Invictus (Kohefiza)','Ko-(102)','Physics','VP');s('Tue','18:40','20:00','b9','Class 9th Invictus (Kohefiza)','Ko-(102)','Chemistry','HV');
+    s('Thu','17:00','18:20','b9','Class 9th Invictus (Kohefiza)','Ko-(102)','Biology','RR');s('Thu','18:40','20:00','b9','Class 9th Invictus (Kohefiza)','Ko-(102)','SST','AR');
+    s('Sun','08:15','09:15','b9','Class 9th Invictus (Kohefiza)','Ko-(102)','Physics','VP');s('Sun','09:30','10:30','b9','Class 9th Invictus (Kohefiza)','Ko-(102)','Maths','IK');
+    s('Tue','17:00','18:20','b10','Class 10th Invictus (Kohefiza)','Ko-(101)','Chemistry','HV');s('Tue','18:40','20:00','b10','Class 10th Invictus (Kohefiza)','Ko-(101)','Physics','VP');
+    s('Thu','17:00','18:20','b10','Class 10th Invictus (Kohefiza)','Ko-(101)','SST','AR');s('Thu','18:40','20:00','b10','Class 10th Invictus (Kohefiza)','Ko-(101)','Biology','RR');
+    s('Sun','08:15','09:15','b10','Class 10th Invictus (Kohefiza)','Ko-(101)','Maths','IK');s('Sun','09:30','10:30','b10','Class 10th Invictus (Kohefiza)','Ko-(101)','Physics','VP');
+    ['Mon','Tue','Wed','Thu','Fri'].forEach(function(d){
+      s(d,'10:15','11:45','b11','Class 9th Invictus (Mp Nagar)','D-1 (204)',d==='Mon'?'Chemistry':'SST',d==='Mon'?'HV':'AR');
+      s(d,'12:15','13:30','b11','Class 9th Invictus (Mp Nagar)','D-1 (204)','Physics','VP');
+      s(d,'13:40','14:40','b11','Class 9th Invictus (Mp Nagar)','D-1 (204)','Biology','BB');
+      s(d,'14:50','15:50','b11','Class 9th Invictus (Mp Nagar)','D-1 (204)',d==='Mon'?'SST':'Chemistry',d==='Mon'?'AR':'HV');
+    });
+    s('Sat','10:15','11:45','b11','Class 9th Invictus (Mp Nagar)','D-1 (204)','Physics','VP');s('Sat','12:15','13:30','b11','Class 9th Invictus (Mp Nagar)','D-1 (204)','Maths','IK');s('Sat','13:40','14:40','b11','Class 9th Invictus (Mp Nagar)','D-1 (204)','Biology','BB');s('Sat','14:50','15:50','b11','Class 9th Invictus (Mp Nagar)','D-1 (204)','Chemistry','HV');
+    ['Mon','Tue','Wed','Thu','Fri'].forEach(function(d){
+      s(d,'10:15','11:45','b12','Class 10th Invictus (Mp Nagar)','D-1 (203)','Physics','VP');
+      s(d,'12:15','13:30','b12','Class 10th Invictus (Mp Nagar)','D-1 (203)','Chemistry','HV');
+      s(d,'13:40','14:40','b12','Class 10th Invictus (Mp Nagar)','D-1 (203)','SST','AR');
+      s(d,'14:50','15:50','b12','Class 10th Invictus (Mp Nagar)','D-1 (203)','Biology',['Mon','Tue','Wed'].indexOf(d)>=0?'RR':'BB');
+    });
+    s('Sat','10:15','11:45','b12','Class 10th Invictus (Mp Nagar)','D-1 (203)','Physics','VP');s('Sat','12:15','13:30','b12','Class 10th Invictus (Mp Nagar)','D-1 (203)','Maths','IK');s('Sat','13:40','14:40','b12','Class 10th Invictus (Mp Nagar)','D-1 (203)','SST','AR');s('Sat','14:50','15:50','b12','Class 10th Invictus (Mp Nagar)','D-1 (203)','Biology','BB');
+    var CHUNK=50;
+    for(var i=0;i<slots.length;i+=CHUNK){var sr=await sb.from('timetable_slots').insert(slots.slice(i,i+CHUNK));if(sr.error)throw new Error('Slots chunk '+i+': '+sr.error.message);}
+    await loadPublicData();
+    var msg='Import successful! '+S.faculty.length+' faculty, '+S.batches.length+' batches, '+S.slots.length+' slots loaded.';
+    showMsg('seed-msg',msg,'ok'); toast(msg);
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-check"></i> Imported!';}
+    renderFacList(); renderBatList(); renderTT('admin');
+    setTimeout(function(){var banner=document.getElementById('import-banner');if(banner)banner.style.display='none';},3000);
+  }catch(e){
+    showMsg('seed-msg','Error: '+e.message,'err');
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-database-import"></i> Import Pre-loaded Data';}
+  }
+}
+
+// ── INIT ──
+makeDays('fsl-days');makeDays('bdays');makeDays('ef-days');
+makeColors('fc-row',0,function(i){S.selColor=i;});
+makeColors('ef-color-row',0,function(i){S.efColor=i;});
+initSlotModal();
+init();
+
+
+
+// Auto-open correct viewer tab from shared links
+(function(){
+  const params = new URLSearchParams(window.location.search);
+
+  window.addEventListener('load', ()=>{
+    setTimeout(()=>{
+      if(params.has('faculty')){
+        try{ viewerTab(2); }catch(e){}
+      }
+
+      if(params.has('batch')){
+        try{ viewerTab(1); }catch(e){}
+      }
+    }, 300);
+  });
+})();
+
+
+</script>
+</body>
+</html>
