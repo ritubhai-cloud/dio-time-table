@@ -460,6 +460,8 @@ hr.div{border:none;border-top:1px solid var(--border-l);margin:14px 0}
           <button class="btn btn-secondary btn-sm" onclick="toggleEditMode()"><i class="ti ti-pencil" id="edit-icon"></i> <span id="edit-lbl">Edit Slots</span></button>
           <button class="btn btn-secondary btn-sm" onclick="openAddSlot()"><i class="ti ti-plus"></i> Add Slot</button>
           <button class="btn btn-secondary btn-sm" onclick="downloadExcel()"><i class="ti ti-file-spreadsheet"></i> Excel</button>
+          <button class="btn btn-secondary btn-sm" style="background:var(--accent-l);color:var(--accent);border-color:var(--accent-m)" onclick="document.getElementById('excel-upload-input').click()"><i class="ti ti-upload"></i> Import Excel</button>
+          <input type="file" id="excel-upload-input" accept=".xlsx, .xls" style="display:none" onchange="handleExcelUpload(event)">
           <button class="btn btn-secondary btn-sm" onclick="downloadPDF()"><i class="ti ti-printer"></i> Print</button>
         </div>
       </div>
@@ -2044,13 +2046,182 @@ function openFacultyNotifyModal(facInit){
 function downloadExcel(){
   var slots=S.slots; if(!slots.length){toast('No slots to export','err');return;}
   var wb=XLSX.utils.book_new();
-  var hdr=['Day','Start','End','Batch','Division','Centre','Room','Subject','Teacher','Week'];
-  var rows=[hdr].concat(slots.map(function(s){var b=S.batches.find(function(x){return x.id===s.batch_id;});var w=S.weeks.find(function(x){return x.id===s.week_id;});return[s.day,s.start_time,s.end_time,s.batch_name,(b||{}).division||'',(b||{}).centre||'',s.batch_code,s.subject,s.teacher_name,(w||{}).label||''];}));
+  var hdr=['Day','Start','End','Batch','Division','Centre','Room','Subject','Teacher','Week','Notes'];
+  var rows=[hdr].concat(slots.map(function(s){var b=S.batches.find(function(x){return x.id===s.batch_id;});var w=S.weeks.find(function(x){return x.id===s.week_id;});return[s.day,s.start_time,s.end_time,s.batch_name,(b||{}).division||'',(b||{}).centre||'',s.batch_code,s.subject,s.teacher_name,(w||{}).label||'',s.notes||''];}));
   var ws=XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols']=[{wch:6},{wch:7},{wch:7},{wch:28},{wch:12},{wch:12},{wch:10},{wch:14},{wch:18},{wch:15}];
+  ws['!cols']=[{wch:6},{wch:7},{wch:7},{wch:28},{wch:12},{wch:12},{wch:10},{wch:14},{wch:18},{wch:15},{wch:20}];
   XLSX.utils.book_append_sheet(wb,ws,'Timetable');
   XLSX.writeFile(wb,'coaching_timetable_'+new Date().toISOString().slice(0,10)+'.xlsx');
   toast('Excel downloaded!');
+}
+
+async function handleExcelUpload(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+
+  var wId = S.currentWeekId;
+  if (!wId) {
+    alert("Pehle ek Week select karein ya create karein.");
+    event.target.value = '';
+    return;
+  }
+
+  var overwrite = confirm(
+    "Excel Timetable Import Options:\n\n" +
+    "Click OK to OVERWRITE all existing slots in this week.\n" +
+    "Click Cancel to APPEND slots to this week without deleting current ones."
+  );
+
+  showLoading(true, "Parsing Excel file...");
+  var reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      var data = new Uint8Array(e.target.result);
+      var workbook = XLSX.read(data, {type: 'array'});
+      var firstSheetName = workbook.SheetNames[0];
+      var worksheet = workbook.Sheets[firstSheetName];
+      var jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+      if (!jsonData.length) {
+        throw new Error("Excel sheet empty hai ya readable nahi hai.");
+      }
+
+      showLoading(true, "Importing " + jsonData.length + " rows...");
+
+      var importedSlots = 0;
+      var createdBatches = 0;
+      var createdFaculty = 0;
+
+      var slotsToInsert = [];
+
+      for (var idx = 0; idx < jsonData.length; idx++) {
+        var row = jsonData[idx];
+
+        var day = row['Day'] || row['day'] || '';
+        var start = row['Start'] || row['start'] || '';
+        var end = row['End'] || row['end'] || '';
+        var batchName = row['Batch'] || row['batch'] || '';
+        var subject = row['Subject'] || row['subject'] || '';
+        var teacherName = (row['Teacher'] || row['teacher'] || '').trim();
+        var notes = row['Notes'] || row['notes'] || '';
+
+        if (!day || !start || !end || !batchName || !subject) {
+          console.warn("Skipping row: missing required fields", row);
+          continue;
+        }
+
+        // Find or create batch
+        var batch = S.batches.find(function(b) {
+          return b.name.toLowerCase() === batchName.toLowerCase();
+        });
+        if (!batch) {
+          var bId = 'b_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+          batch = {
+            id: bId,
+            name: batchName,
+            code: row['Room'] || row['room'] || '',
+            division: row['Division'] || row['division'] || '',
+            centre: row['Centre'] || row['centre'] || '',
+            duration: 90,
+            lpw: 6,
+            break_min: 10,
+            days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+            subjects: []
+          };
+          var br = await sb.from('batches').insert(batch);
+          if (br.error) throw new Error("Batch insert error: " + br.error.message);
+          S.batches.push(batch);
+          createdBatches++;
+        }
+
+        // Find or create teacher
+        var tInit = '';
+        var tName = '';
+        if (teacherName && ['free', 'none', 'practice', 'test'].indexOf(teacherName.toLowerCase()) < 0) {
+          var fac = S.faculty.find(function(f) {
+            return f.name.toLowerCase() === teacherName.toLowerCase() || f.init.toLowerCase() === teacherName.toLowerCase();
+          });
+          if (fac) {
+            tInit = fac.init;
+            tName = fac.name;
+          } else {
+            var fId = 'f_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            tInit = teacherName.split(' ').map(function(n) { return n[0]; }).join('').toUpperCase().slice(0, 4);
+            var attempts = 0;
+            while (S.faculty.some(function(f) { return f.init === tInit; })) {
+              attempts++;
+              tInit = teacherName.slice(0, 2).toUpperCase() + attempts;
+            }
+            fac = {
+              id: fId,
+              name: teacherName,
+              init: tInit,
+              subject: subject,
+              color: Math.floor(Math.random() * 30),
+              availability: [{days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], from: '08:00', to: '20:00'}]
+            };
+            var fr = await sb.from('faculty').insert(fac);
+            if (fr.error) throw new Error("Faculty insert error: " + fr.error.message);
+            S.faculty.push(fac);
+            tName = fac.name;
+            createdFaculty++;
+          }
+        }
+
+        slotsToInsert.push({
+          day: day,
+          start_time: start,
+          end_time: end,
+          batch_id: batch.id,
+          batch_name: batch.name,
+          batch_code: row['Room'] || row['room'] || batch.code || '',
+          subject: subject,
+          teacher_init: tInit,
+          teacher_name: tName,
+          notes: notes,
+          week_id: wId
+        });
+      }
+
+      if (overwrite) {
+        showLoading(true, "Deleting old slots...");
+        var dr = await sb.from('timetable_slots').delete().eq('week_id', wId);
+        if (dr.error) throw dr.error;
+      }
+
+      showLoading(true, "Saving " + slotsToInsert.length + " slots...");
+      var CHUNK = 50;
+      for (var i = 0; i < slotsToInsert.length; i += CHUNK) {
+        var chunk = slotsToInsert.slice(i, i + CHUNK);
+        var sr = await sb.from('timetable_slots').insert(chunk);
+        if (sr.error) throw sr.error;
+      }
+
+      await loadPublicData();
+      renderCurrentView('admin');
+      renderFacList();
+      renderBatList();
+
+      var msg = "Import successful! " + slotsToInsert.length + " slots imported.";
+      if (createdBatches > 0 || createdFaculty > 0) {
+        msg += " Created " + createdBatches + " batches and " + createdFaculty + " faculty.";
+      }
+      alert(msg);
+      toast(msg);
+    } catch(err) {
+      alert("Error during Excel Import: " + err.message);
+      console.error(err);
+    } finally {
+      showLoading(false);
+      event.target.value = '';
+    }
+  };
+  reader.onerror = function() {
+    alert("File read error!");
+    showLoading(false);
+    event.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
 }
 function downloadPDF(){
   var slots=getFilteredSlots(); if(!slots.length){toast('No slots','err');return;}
